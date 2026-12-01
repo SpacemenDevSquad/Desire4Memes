@@ -1,0 +1,8 @@
+{
+  "name": "desire4memes",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

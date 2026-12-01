@@ -228,3 +228,6 @@ data.db
 
 # Authentication
 pepper.bin
+
+# Typescript
+node_modules

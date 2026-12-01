@@ -49,7 +49,7 @@ def post_create_meme():
 
             fabric: Dict[str, Any] | None = None
             if temp_fabric is not None:
-                fabric = json.loads(temp_fabric)
+                fabric: json = json.loads(temp_fabric)
 
             caption: str | None = cast(str, form.caption.data)
     

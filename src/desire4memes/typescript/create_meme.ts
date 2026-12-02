@@ -1,38 +1,25 @@
-/* 
-let canvas = null;
+import { z } from "zod";
+import { Canvas, FabricImage, Rect, Ellipse, Textbox } from "fabric";
 
-document.addEventListener("DOMContentLoaded", () => {
-    canvas = new fabric.Canvas("meme");
-    document.getElementsByClassName("canvas-container")[0].classList.add("mx-auto");
+let canvas: Canvas;
 
-    document.getElementById("add_meme_background").addEventListener("change", add_meme_background);
-    document.getElementById("add_rect").addEventListener("click", add_rect);
-    document.getElementById("add_ellipse").addEventListener("click", add_ellipse);
-    document.getElementById("add_textbox").addEventListener("click", add_textbox);
-    document.getElementById("delete").addEventListener("click", delete_active_element);
+function resize_canvas(canvas: Canvas) {
+    const width: number = window.innerWidth / 1.5;
+    const height: number = (9 * width) / 16;
 
-    resizeCanvas(canvas);
-    window.addEventListener("resize", () => {resizeCanvas(canvas)});
-});
-
-function resizeCanvas(myCanvas) {
-    const width = window.innerWidth/1.5;
-    const height = (9 * width) / 16;
-
-    myCanvas.setDimensions({
-        width: width,
-        height: height
-    });
-    myCanvas.renderAll();
+    canvas.setDimensions({ width: width, height: height });
+    canvas.renderAll();
 }
 
-function add_meme_background(e) {
-    const meme_background = e.target.files[0];
+function add_meme_background(e: Event) {
+    if (!(e.target instanceof HTMLInputElement)) { console.error("Error: Input not targetted"); return; }
+    if (e.target.files === null) { console.error("Error: No file provided"); return; }
+    const meme_background: File = e.target.files[0];
     if (!meme_background) return;
 
-    const file_url = URL.createObjectURL(meme_background);
+    const file_URL: string = URL.createObjectURL(meme_background);
 
-    fabric.FabricImage.fromURL(file_url).then(function(img) {
+    FabricImage.fromURL(file_URL).then(function(img) {
         img.set({
             scaleX: canvas.width / img.width,
             scaleY: canvas.height / img.height,
@@ -40,19 +27,19 @@ function add_meme_background(e) {
             top: canvas.height / 2,
             selectable: false
         });
-        
+
         canvas.backgroundImage = img;
         canvas.renderAll();
     
-        URL.revokeObjectURL(file_url);
+        URL.revokeObjectURL(file_URL);
     }).catch(function(err) {
         console.error("Error loading uploaded image:", err);
-        URL.revokeObjectURL(file_url);
+        URL.revokeObjectURL(file_URL);
     });
 }
 
 function add_rect() {
-    const rect = new fabric.Rect({
+    const rect = new Rect({
         left: 100,
         top: 100,
         fill: "red",
@@ -64,7 +51,7 @@ function add_rect() {
 }
 
 function add_ellipse() {
-    const ellipse = new fabric.Ellipse({
+    const ellipse = new Ellipse({
         rx: 80,
         ry: 40,
         left: 100,
@@ -76,7 +63,7 @@ function add_ellipse() {
 }
 
 function add_textbox() {
-    const textbox = new fabric.Textbox("Edit Me", {
+    const textbox = new Textbox("Edit Me", {
         width: 400,
         fontSize: 24,
         left: 300,
@@ -90,10 +77,37 @@ function add_textbox() {
 }
 
 function delete_active_element() {
-    const active_object = canvas.getActiveObject()
+    const active_object = canvas.getActiveObject();
     
-    if (active_object) {
-        canvas.remove(active_object)
-    }
+    if (active_object) { canvas.remove(active_object); }
 }
-*/
+
+document.addEventListener("DOMContentLoaded", () => {
+    canvas = new Canvas("meme");
+    if (!(canvas instanceof Canvas)) { console.error("Error: Cannot find canvas element"); return; }
+
+    document.getElementsByClassName("canvas-container")[0].classList.add("mx-auto");
+
+    const add_meme_background_input = document.getElementById("add_meme_background");
+    if (!(add_meme_background_input instanceof HTMLInputElement)) { console.error("Error: Cannot find addMemeBackground input element"); return; }
+    add_meme_background_input.addEventListener("change", add_meme_background);
+
+    const add_rect_button = document.getElementById("add_rect");
+    if (!(add_rect_button instanceof HTMLButtonElement)) { console.error("Error: Cannot find addRect button element"); return; }
+    add_rect_button.addEventListener("click", add_rect);
+
+    const add_ellipse_button = document.getElementById("add_ellipse");
+    if (!(add_ellipse_button instanceof HTMLButtonElement)) { console.error("Error: Cannot find addEllipse button element"); return; }
+    add_ellipse_button.addEventListener("click", add_ellipse);
+
+    const add_textbox_button = document.getElementById("add_textbox");
+    if (!(add_textbox_button instanceof HTMLButtonElement)) { console.error("Error: Cannot find addTextbox button element"); return; }
+    add_textbox_button.addEventListener("click", add_textbox);
+
+    const delete_button = document.getElementById("delete");
+    if (!(delete_button instanceof HTMLButtonElement)) { console.error("Error: Cannot find delete button element"); return; }
+    delete_button.addEventListener("click", delete_active_element);
+
+    resize_canvas(canvas);
+    window.addEventListener("resize", () => { resize_canvas(canvas); });
+});

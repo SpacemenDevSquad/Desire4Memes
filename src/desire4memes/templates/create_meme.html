@@ -4,8 +4,15 @@
 
 {% block head %}
   {# Page-specific <link>/<meta> tags go here #}
-  <!-- Import Fabric.js v6 (Global UMD version) -->
-  <script src = "https://cdn.jsdelivr.net/npm/fabric@latest/dist/index.min.js"></script>
+  <!-- Import map tells the browser where to find bare module specifiers -->
+  <!-- Standard resources are unreachable via GCC network? -->
+  <script type = "importmap">
+    {
+      "imports": {
+        "fabric": "{{ url_for('static', filename='js/fabric.min.js') }}"
+      }
+    }
+  </script>
 {% endblock %}
 
 {% block content %}
@@ -14,17 +21,17 @@
     <div>
       <h1 class = "display-5 fw-bold mb-1 text-ink">Create a Meme</h1>
       <div class = "mb-1">
-        <h3 class="text-ink">Upload a Meme Background:</h3>
-        <input class="text-ink" type = "file" id = "add_meme_background" accept = "image/*">
+        <h3 class = "text-ink">Upload a Meme Background:</h3>
+        <input class = "text-ink" type = "file" id = "add_meme_background" accept = "image/*">
       </div>
     </div>
 
-    <div class="container-fluid mt-4 mb-4">
-      <canvas class="border mx-auto" id="meme"></canvas>
+    <div class = "container-fluid mt-4 mb-4">
+      <canvas class = "border mx-auto" id = "meme"></canvas>
     </div>
 
     <div class = "d-inline-block m-2">
-        <ul class="d-flex flex-column gap-2">
+        <ul class = "d-flex flex-column gap-2">
             <button class = "btn rounded-0 border-0 fw-semibold bg-red text-cream" id = "add_rect">Add Rectangle</button>
             <button class = "btn rounded-0 border-0 fw-semibold bg-red text-cream" id = "add_ellipse">Add Ellipse</button>
             <button class = "btn rounded-0 border-0 fw-semibold bg-red text-cream" id = "add_textbox">Add Textbox</button>

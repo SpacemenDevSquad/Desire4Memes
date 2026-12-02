@@ -40,11 +40,6 @@ def post_create_meme():
         try:
             title: str = cast(str, form.title.data)
             image: bytes = cast(bytes, form.image.data)
-
-            ##################################################
-            # TODO: Figure out how file types should be stored
-            ##################################################
-
             temp_fabric: str | None = cast(str, form.fabric.data)
 
             fabric: Dict[str, Any] | None = None

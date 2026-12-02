@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "dependencies": {
+    "fabric": "^7.4.0",
     "zod": "^4.6.7"
   }
 }

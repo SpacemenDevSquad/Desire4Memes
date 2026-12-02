@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Dict
 
 from flask_login import UserMixin
 from sqlalchemy import String, Integer, LargeBinary, JSON, Boolean
@@ -11,8 +11,7 @@ class Meme(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key = True)
     user_id: Mapped[str] = mapped_column(String(64), db.ForeignKey("users.username"), nullable = False)
     title: Mapped[str] = mapped_column(String(64), nullable = False)
-    image: Mapped[bytes] = mapped_column(LargeBinary, nullable = False)
-    fabric: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable = True)
+    fabric: Mapped[Dict] = mapped_column(JSON, nullable = True)
     caption: Mapped[str] = mapped_column(String(128), nullable = True)
 
 class User(UserMixin, db.Model):

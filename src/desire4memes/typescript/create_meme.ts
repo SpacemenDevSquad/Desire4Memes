@@ -11,7 +11,7 @@ function resize_canvas(canvas: Canvas) {
     canvas.renderAll();
 }
 
-function add_meme_background(e: Event) {
+async function add_meme_background(e: Event) {
     if (!(e.target instanceof HTMLInputElement)) { console.error("Error: Input not targetted"); return; }
     if (e.target.files === null) { console.error("Error: No file provided"); return; }
     const meme_background: File = e.target.files[0];
@@ -19,7 +19,10 @@ function add_meme_background(e: Event) {
 
     const file_URL: string = URL.createObjectURL(meme_background);
 
-    FabricImage.fromURL(file_URL).then(function(img) {
+    const image: FabricImage = await FabricImage.fromURL(file_URL);
+    const data_URL = image.toDataURL({ format: 'png' });
+
+    FabricImage.fromURL(data_URL).then(function(img) {
         img.set({
             scaleX: canvas.width / img.width,
             scaleY: canvas.height / img.height,
@@ -32,9 +35,11 @@ function add_meme_background(e: Event) {
         canvas.renderAll();
     
         URL.revokeObjectURL(file_URL);
+        URL.revokeObjectURL(data_URL);
     }).catch(function(err) {
-        console.error("Error loading uploaded image:", err);
+        console.error("Error loading uploaded image: ", err);
         URL.revokeObjectURL(file_URL);
+        URL.revokeObjectURL(data_URL);
     });
 }
 
@@ -82,6 +87,23 @@ function delete_active_element() {
     if (active_object) { canvas.remove(active_object); }
 }
 
+async function post_meme() {
+    const url: string = "/api/create";
+
+    const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json"},
+        body: JSON.stringify({
+            title: "Test",
+            fabric: canvas.toJSON(),
+            caption: "Not Yet Implemented"
+        })
+    });
+
+    if (!response.redirected) { console.log("Invalid Post"); return; }
+    window.location.href = response.url;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     canvas = new Canvas("meme");
     if (!(canvas instanceof Canvas)) { console.error("Error: Cannot find canvas element"); return; }
@@ -107,6 +129,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const delete_button = document.getElementById("delete");
     if (!(delete_button instanceof HTMLButtonElement)) { console.error("Error: Cannot find delete button element"); return; }
     delete_button.addEventListener("click", delete_active_element);
+
+    const post_button = document.getElementById("post");
+    if (!(post_button instanceof HTMLButtonElement)) { console.error("Error: Cannot find post button element"); return; }
+    post_button.addEventListener("click", post_meme);
 
     resize_canvas(canvas);
     window.addEventListener("resize", () => { resize_canvas(canvas); });

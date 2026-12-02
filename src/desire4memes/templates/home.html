@@ -43,7 +43,8 @@
       {% for meme in memes %}
         <div class="col">
           <article class="card h-100 bg-ink text-cream border-0 rounded-0 shadow-dark-red">
-            {# TODO: needs a route that returns meme.image bytes at this URL #}
+            {# TODO: Need to format using onLoad() TS and fabric object #}
+            {# TODO: Also, dynamically pulling Memes while scrolling #}
             <img src="/meme/{{ meme.id }}/image" class="card-img-top rounded-0 bg-dark-gray"
                  alt="{{ meme.title }}" loading="lazy">
             <div class="card-body">

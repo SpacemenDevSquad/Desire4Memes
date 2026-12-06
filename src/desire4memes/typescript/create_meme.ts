@@ -1,138 +1,292 @@
-import { Canvas, FabricImage, Rect, Ellipse, Textbox } from "fabric";
+import { Canvas, FabricImage, FabricObject, PencilBrush, Textbox, TPointerEventInfo, TPointerEvent } from "fabric";
+
+// ---------------------------------------------------------------
+// Canvas sizing
+// Every meme has the same "logical" width (MEME_WIDTH); the uploaded
+// image is resampled to it and the height follows its aspect ratio.
+// On screen the canvas is scaled with CSS to fill its column's width,
+// so every image fills the editor the same way regardless of its
+// resolution. Fabric maps the pointer through that CSS scaling.
+// ---------------------------------------------------------------
+
+const MEME_WIDTH = 1200;                       // width of every saved meme, in px
+const DEFAULT_SIZE = { width: MEME_WIDTH, height: MEME_WIDTH };
+
+// Annotate brush and meme text styling
+const BRUSH = { color: "#FF004D", width: 6 };
+const TEXT_STYLE = {
+    fontFamily: "Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif",
+    fill: "#FFFFFF",
+    stroke: "#000000",
+    textAlign: "center",
+    paintFirst: "stroke"
+} as const;
+
+type Tool = "select" | "text" | "annotate" | "erase";
 
 let canvas: Canvas;
+let tool: Tool = "select";
+let size = { ...DEFAULT_SIZE };
+let hasBackground = false;
+let hadActiveObject = false;   // was something selected when this click started?
 
-function resize_canvas(canvas: Canvas) {
-    const width: number = window.innerWidth / 1.5;
-    const height: number = (9 * width) / 16;
-    canvas.setDimensions({ width: width, height: height });
-    
-    canvas.renderAll();
+function fitToFrame() {
+    const column = document.getElementById("canvas_column");
+    if (!(column instanceof HTMLElement)) return;
+
+    const border = 8;   // .meme-frame border, both sides
+    const available_width = column.clientWidth - border;
+    const scale = available_width / size.width;
+
+    canvas.setDimensions(
+        { width: `${Math.floor(size.width * scale)}px`, height: `${Math.floor(size.height * scale)}px` },
+        { cssOnly: true }
+    );
+    canvas.calcOffset();
 }
 
-async function add_meme_background(e: Event) {
-    if (!(e.target instanceof HTMLInputElement)) { console.error("Error: Input not targetted"); return; }
-    if (e.target.files === null) { console.error("Error: No file provided"); return; }
-    const meme_background: File = e.target.files[0];
-    if (!meme_background) return;
+function setLogicalSize(width: number, height: number) {
+    size = { width, height };
+    canvas.setDimensions(size, { backstoreOnly: true });
+    fitToFrame();
+    canvas.requestRenderAll();
+}
 
-    const file_URL: string = URL.createObjectURL(meme_background);
+// ---------------------------------------------------------------
+// Background image
+// ---------------------------------------------------------------
 
-    const image: FabricImage = await FabricImage.fromURL(file_URL);
-    const data_URL = image.toDataURL({ format: 'png' });
+function readImage(file: File): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const image = new Image();
+        image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+        image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read image")); };
+        image.src = url;
+    });
+}
 
-    FabricImage.fromURL(data_URL).then(function(img) {
-        img.set({
-            scaleX: canvas.width / img.width,
-            scaleY: canvas.height / img.height,
-            left: canvas.width / 2,
-            top: canvas.height / 2,
-            selectable: false
+// Resamples to MEME_WIDTH and re-encodes as a data URL, so the saved
+// Fabric JSON is self-contained and every meme has the same width.
+function toDataURL(image: HTMLImageElement): { url: string, width: number, height: number } {
+    const width = MEME_WIDTH;
+    const height = Math.round(image.naturalHeight * (MEME_WIDTH / image.naturalWidth));
+
+    const scratch = document.createElement("canvas");
+    scratch.width = width;
+    scratch.height = height;
+    const context = scratch.getContext("2d");
+    if (context === null) throw new Error("2D canvas unavailable");
+    context.drawImage(image, 0, 0, width, height);
+
+    return { url: scratch.toDataURL("image/jpeg", 0.9), width, height };
+}
+
+async function setBackground(file: File) {
+    try {
+        const { url, width, height } = toDataURL(await readImage(file));
+        const background = await FabricImage.fromURL(url);
+        background.set({ originX: "left", originY: "top", left: 0, top: 0, selectable: false, evented: false });
+
+        setLogicalSize(width, height);
+        canvas.backgroundImage = background;
+        canvas.requestRenderAll();
+
+        hasBackground = true;
+        document.getElementById("canvas_hint")?.classList.add("d-none");
+        updatePostButton();
+    } catch (error) {
+        console.error("Error loading uploaded image:", error);
+        showError("That image couldn't be loaded. Try a PNG, JPEG, GIF or WebP file.");
+    }
+}
+
+// ---------------------------------------------------------------
+// Tools
+// ---------------------------------------------------------------
+
+// Applies the current tool's rules to one object: anything can be picked
+// up in Select and Text mode, but text is only editable in Text mode.
+function applyToolTo(object: FabricObject) {
+    object.selectable = tool === "select" || tool === "text";
+    if (object instanceof Textbox) object.editable = tool === "text";
+}
+
+function setTool(next: Tool) {
+    tool = next;
+
+    const active = canvas.getActiveObject();
+    if (active instanceof Textbox && active.isEditing && tool !== "text") active.exitEditing();
+
+    canvas.isDrawingMode = tool === "annotate";
+    canvas.selection = tool === "select";
+    canvas.defaultCursor = tool === "text" ? "text" : "default";
+    canvas.hoverCursor = tool === "erase" ? "not-allowed" : "move";
+    canvas.forEachObject(applyToolTo);
+    if (tool !== "select" && tool !== "text") canvas.discardActiveObject();
+    canvas.requestRenderAll();
+
+    document.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach(button => {
+        const active = button.dataset.tool === tool;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+    });
+}
+
+function addText(left: number, top: number) {
+    const font_size = Math.round(size.width / 12);
+    const textbox = new Textbox("YOUR TEXT", {
+        ...TEXT_STYLE,
+        left,
+        top,
+        width: size.width * 0.6,
+        fontSize: font_size,
+        strokeWidth: Math.max(1, font_size / 16)
+    });
+
+    applyToolTo(textbox);
+    canvas.add(textbox);
+    canvas.setActiveObject(textbox);
+    textbox.enterEditing();
+    textbox.selectAll();
+    canvas.requestRenderAll();
+}
+
+function onCanvasMouseDown(event: TPointerEventInfo<TPointerEvent>) {
+    const target: FabricObject | undefined = event.target;
+
+    // In Text mode, clicking empty space adds a textbox, unless the click
+    // is just leaving a textbox that was being edited.
+    if (tool === "text" && target === undefined && !hadActiveObject) {
+        addText(event.scenePoint.x, event.scenePoint.y);
+    }
+    else if (tool === "erase" && target !== undefined) {
+        canvas.remove(target);
+        canvas.requestRenderAll();
+    }
+}
+
+function deleteActiveObjects() {
+    const active = canvas.getActiveObject();
+    if (active instanceof Textbox && active.isEditing) return;
+
+    for (const object of canvas.getActiveObjects()) canvas.remove(object);
+    canvas.discardActiveObject();
+    canvas.requestRenderAll();
+}
+
+// ---------------------------------------------------------------
+// Posting
+// ---------------------------------------------------------------
+
+function updatePostButton() {
+    const button = document.getElementById("open_post_dialog");
+    if (button instanceof HTMLButtonElement) button.disabled = !hasBackground;
+}
+
+function showError(message: string) {
+    const alert = document.getElementById("create_error");
+    if (!(alert instanceof HTMLElement)) return;
+    const text = alert.querySelector("[data-message]");
+    if (text) text.textContent = message;
+    alert.classList.remove("d-none");
+}
+
+async function postMeme(event: SubmitEvent) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!(form instanceof HTMLFormElement)) return;
+    if (!form.checkValidity()) { form.classList.add("was-validated"); return; }
+
+    const data = new FormData(form);
+    const submit = form.querySelector<HTMLButtonElement>("button[type='submit']");
+    if (submit) submit.disabled = true;
+
+    canvas.discardActiveObject();
+
+    // Send the Fabric object itself (not a JSON string), plus the canvas
+    // size, which Fabric's toJSON() leaves out. The feed reads both.
+    const fabric_json = { ...canvas.toJSON(), width: size.width, height: size.height };
+
+    try {
+        const response = await fetch("/api/create", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                title: String(data.get("title") ?? "").trim(),
+                caption: String(data.get("caption") ?? "").trim(),
+                fabric: fabric_json
+            })
         });
 
-        canvas.backgroundImage = img;
-        canvas.renderAll();
-    
-        URL.revokeObjectURL(file_URL);
-        URL.revokeObjectURL(data_URL);
-    }).catch(function(err) {
-        console.error("Error loading uploaded image: ", err);
-        URL.revokeObjectURL(file_URL);
-        URL.revokeObjectURL(data_URL);
-    });
+        if (!response.redirected) throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        window.location.href = response.url;
+    } catch (error) {
+        console.error("Error posting meme:", error);
+        const feedback = form.querySelector("[data-post-error]");
+        feedback?.classList.remove("d-none");
+        if (submit) submit.disabled = false;
+    }
 }
 
-function add_rect() {
-    const rect = new Rect({
-        left: 100,
-        top: 100,
-        fill: "red",
-        width: 60,
-        height: 60
-    });
-
-    canvas.add(rect);
-}
-
-function add_ellipse() {
-    const ellipse = new Ellipse({
-        rx: 80,
-        ry: 40,
-        left: 100,
-        top: 100,
-        fill: "blue"
-    });
-
-    canvas.add(ellipse);
-}
-
-function add_textbox() {
-    const textbox = new Textbox("Edit Me", {
-        width: 400,
-        fontSize: 24,
-        left: 300,
-        top: 300,
-        fontFamily: "Impact",
-        fill: "#333333",
-        textAlign: 'left'
-    });
-
-    canvas.add(textbox);
-}
-
-function delete_active_element() {
-    const active_object = canvas.getActiveObject();
-    
-    if (active_object) { canvas.remove(active_object); }
-}
-
-async function post_meme() {
-    const url: string = "/api/create";
-
-    const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json"},
-        body: JSON.stringify({
-            title: "Test",
-            fabric: JSON.stringify(canvas.toJSON()),
-            caption: "Not Yet Implemented"
-        })
-    });
-
-    if (!response.redirected) { console.log("Invalid Post"); return; }
-    window.location.href = response.url;
-}
+// ---------------------------------------------------------------
+// Setup
+// ---------------------------------------------------------------
 
 document.addEventListener("DOMContentLoaded", () => {
-    canvas = new Canvas("meme");
-    if (!(canvas instanceof Canvas)) { console.error("Error: Cannot find canvas element"); return; }
+    canvas = new Canvas("meme", {
+        width: DEFAULT_SIZE.width,
+        height: DEFAULT_SIZE.height,
+        backgroundColor: "#FFFFFF",
+        preserveObjectStacking: true
+    });
 
-    document.getElementsByClassName("canvas-container")[0].classList.add("mx-auto");
+    const brush = new PencilBrush(canvas);
+    brush.color = BRUSH.color;
+    brush.width = BRUSH.width;
+    canvas.freeDrawingBrush = brush;
 
-    const add_meme_background_input = document.getElementById("add_meme_background");
-    if (!(add_meme_background_input instanceof HTMLInputElement)) { console.error("Error: Cannot find addMemeBackground input element"); return; }
-    add_meme_background_input.addEventListener("change", add_meme_background);
+    canvas.on("mouse:down:before", () => { hadActiveObject = canvas.getActiveObject() !== undefined; });
+    canvas.on("mouse:down", onCanvasMouseDown);
+    // Fabric adds drawn paths after the drawing ends; keep them unselectable while annotating.
+    canvas.on("path:created", ({ path }) => applyToolTo(path));
 
-    const add_rect_button = document.getElementById("add_rect");
-    if (!(add_rect_button instanceof HTMLButtonElement)) { console.error("Error: Cannot find addRect button element"); return; }
-    add_rect_button.addEventListener("click", add_rect);
+    // Upload Image
+    const upload_input = document.getElementById("upload_image");
+    if (!(upload_input instanceof HTMLInputElement)) { console.error("Error: Cannot find upload input"); return; }
+    upload_input.addEventListener("change", () => {
+        const file = upload_input.files?.[0];
+        if (file) setBackground(file);
+        upload_input.value = "";
+    });
 
-    const add_ellipse_button = document.getElementById("add_ellipse");
-    if (!(add_ellipse_button instanceof HTMLButtonElement)) { console.error("Error: Cannot find addEllipse button element"); return; }
-    add_ellipse_button.addEventListener("click", add_ellipse);
+    // Tool buttons
+    document.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach(button => {
+        button.addEventListener("click", () => setTool(button.dataset.tool as Tool));
+    });
 
-    const add_textbox_button = document.getElementById("add_textbox");
-    if (!(add_textbox_button instanceof HTMLButtonElement)) { console.error("Error: Cannot find addTextbox button element"); return; }
-    add_textbox_button.addEventListener("click", add_textbox);
+    // Delete / Backspace removes the selection (but not while typing)
+    document.addEventListener("keydown", (event) => {
+        if (event.key !== "Delete" && event.key !== "Backspace") return;
+        const focused = document.activeElement;
+        if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
+            // Fabric's hidden textarea is used while editing a textbox
+            if (!focused.hasAttribute("data-fabric")) return;
+        }
+        deleteActiveObjects();
+    });
 
-    const delete_button = document.getElementById("delete");
-    if (!(delete_button instanceof HTMLButtonElement)) { console.error("Error: Cannot find delete button element"); return; }
-    delete_button.addEventListener("click", delete_active_element);
+    // Post dialog
+    const post_form = document.getElementById("post_form");
+    if (!(post_form instanceof HTMLFormElement)) { console.error("Error: Cannot find post form"); return; }
+    post_form.addEventListener("submit", postMeme);
 
-    const post_button = document.getElementById("post");
-    if (!(post_button instanceof HTMLButtonElement)) { console.error("Error: Cannot find post button element"); return; }
-    post_button.addEventListener("click", post_meme);
+    // Keep the canvas fitted to its column
+    const column = document.getElementById("canvas_column");
+    if (column instanceof HTMLElement) new ResizeObserver(fitToFrame).observe(column);
+    window.addEventListener("resize", fitToFrame);
 
-    resize_canvas(canvas);
-    window.addEventListener("resize", () => { resize_canvas(canvas); });
+    setLogicalSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height);
+    setTool("select");
+    updatePostButton();
 });

@@ -16,7 +16,50 @@
   --lavender:    #83769C;
   --pink:        #FF77A8;
   --peach:       #FFCCAA;
+
+  /* Fonts (loaded from Google Fonts in base.html) */
+  --font-display: "Jersey 10", system-ui, sans-serif;
+  --font-mono:    "B612 Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
+/* ---------------------------------------------------------------
+   Bootstrap overrides: point Bootstrap's own variables at the
+   Desire4Memes palette so stock classes (.btn, .card, .form-control,
+   .link-*, .text-body ...) pick up the design automatically.
+   --------------------------------------------------------------- */
+:root,
+[data-bs-theme="light"] {
+  --bs-body-font-family: var(--font-mono);
+  --bs-body-bg: var(--light);
+  --bs-body-bg-rgb: 255, 241, 232;
+  --bs-body-color: var(--dark);
+  --bs-body-color-rgb: 0, 0, 0;
+  --bs-emphasis-color: var(--dark);
+
+  --bs-primary: var(--red);
+  --bs-primary-rgb: 255, 0, 77;
+  --bs-primary-text-emphasis: var(--dark-red);
+  --bs-primary-bg-subtle: var(--light);
+  --bs-primary-border-subtle: var(--red);
+
+  --bs-secondary: var(--dark-red);
+  --bs-secondary-rgb: 126, 37, 83;
+
+  --bs-link-color: var(--red);
+  --bs-link-color-rgb: 255, 0, 77;
+  --bs-link-hover-color: var(--dark-red);
+  --bs-link-hover-color-rgb: 126, 37, 83;
+
+  --bs-border-color: var(--gray);
+  --bs-border-radius: 0.625rem;      /* 10px: cards, buttons */
+  --bs-border-radius-lg: 0.875rem;   /* 14px: meme frames */
+  --bs-border-radius-sm: 0.5rem;     /* 8px: avatars */
+
+  --bs-focus-ring-color: rgba(255, 0, 77, 0.25);
+}
+
+.font-display { font-family: var(--font-display); }
+.font-mono    { font-family: var(--font-mono); }
 
 /* Background colors
    (white/black are named cream/ink because Bootstrap already owns

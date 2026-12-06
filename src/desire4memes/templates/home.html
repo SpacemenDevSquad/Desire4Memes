@@ -3,10 +3,8 @@
 {% block title %}Home | Desire4Memes{% endblock %}
 
 {% block head %}
-  {# Page-specific <link>/<meta> tags go here #}
-  <!-- Import map tells the browser where to find bare module specifiers -->
-  <!-- Fabric standard resources are unreachable via GCC network? -->
-  <script type = "importmap">
+  {# Import map tells the browser where to find bare module specifiers #}
+  <script type="importmap">
     {
       "imports": {
         "zod": "https://cdn.jsdelivr.net/npm/zod@4.6.7/+esm",
@@ -16,86 +14,50 @@
   </script>
 {% endblock %}
 
+{% block main_class %}container-xl px-4 py-5{% endblock %}
+
 {% block content %}
-  {# Header: title + sort + create button #}
-  <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-5">
-    <div>
-      <h1 class="display-5 fw-bold mb-1 text-ink">Fresh Memes</h1>
-      <p class="lead text-dark-gray mb-0">A GCC Meme Page</p>
+  {# Toolbar: feed tabs + search #}
+  <div class="row g-4 align-items-end mb-4">
+    <div class="col-12 col-md-5 col-lg-4">
+      <div class="btn-group btn-group-segmented w-100" role="group" aria-label="Sort memes">
+        <input type="radio" class="btn-check" name="feed_order" id="order_trending" value="trending" autocomplete="off">
+        <label class="btn" for="order_trending">Trending</label>
+
+        <input type="radio" class="btn-check" name="feed_order" id="order_recent" value="recent" autocomplete="off" checked>
+        <label class="btn" for="order_recent">Recent</label>
+
+        <input type="radio" class="btn-check" name="feed_order" id="order_popular" value="popular" autocomplete="off">
+        <label class="btn" for="order_popular">Popular</label>
+      </div>
     </div>
 
-    <div class="d-flex flex-wrap gap-2">
-
-      {# Need to rework this #}
-      <!--
-      {% set oldest = request.endpoint == 'core.get_home_oldest' %}
-      <div class="btn-group" role="group" aria-label="Sort memes">
-        <a href="{{ url_for('core.get_home') }}"
-           class="btn rounded-0 border-0 fw-semibold {{ 'bg-red text-cream' if not oldest else 'bg-gray text-ink' }}">
-          <i class="bi bi-lightning-fill me-1"></i>Newest
-        </a>
-        <a href="{{ url_for('core.get_home_oldest') }}"
-           class="btn rounded-0 border-0 fw-semibold {{ 'bg-red text-cream' if oldest else 'bg-gray text-ink' }}">
-          <i class="bi bi-hourglass-split me-1"></i>Oldest
-        </a>
-      </div>
-      -->
-
-      {% if user %}
-        <a href="{{ url_for('core.get_create_meme') }}" class="btn bg-red text-cream fw-bold rounded-0 border-0">
-          <i class="bi bi-plus-lg me-1"></i>Create
-        </a>
-
-        <div id = "username"></div>
-      {% endif %}
+    <div class="col-12 col-md-7 col-lg-6 offset-lg-2">
+      <form id="feed_search" role="search">
+        <label for="feed_search_input" class="visually-hidden">Search</label>
+        <div class="input-group input-group-underline">
+          <span class="input-group-text" aria-hidden="true">
+            <span class="material-symbols-outlined icon-lg">search</span>
+          </span>
+          <input type="search" id="feed_search_input" class="form-control fs-4" placeholder="Search" autocomplete="off">
+        </div>
+      </form>
     </div>
   </div>
 
-  {# Meme grid #}
-  <div id = "meme_container"></div>
+  {# Masonry grid: home.ts places each card in the shortest visible column #}
+  <div id="meme_feed" class="row g-3">
+    <div class="col-12 col-sm-6 col-lg-3 d-flex flex-column gap-3" data-masonry-column></div>
+    <div class="col-sm-6 col-lg-3 d-none d-sm-flex flex-column gap-3" data-masonry-column></div>
+    <div class="col-lg-3 d-none d-lg-flex flex-column gap-3" data-masonry-column></div>
+    <div class="col-lg-3 d-none d-lg-flex flex-column gap-3" data-masonry-column></div>
+  </div>
 
-  <a id = "empty_link" href = "{{ url_for('core.get_create_meme') if user else url_for('auth.get_login_form') }}" class = "btn bg-dark-red text-cream fw-bold rounded-5 border-0">
-          {{ "Post the first one" if user else "Sign in to post" }}
-  </a>
+  {# Loading indicator / infinite scroll trigger #}
+  <div id="feed_spinner" class="d-none text-center text-red py-4">
+    <div class="spinner-border" role="status"><span class="visually-hidden">Loading memes…</span></div>
+  </div>
+  <div id="feed_sentinel" aria-hidden="true"></div>
 
-  <!--
-  {% if memes %}
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-5">
-      {% for meme in memes %}
-        <div class="col">
-          <article class="card h-100 bg-ink text-cream border-0 rounded-0 shadow-dark-red">
-            {# TODO: Need to format using onLoad() TS and fabric object #}
-            {# TODO: Also, dynamically pulling Memes while scrolling #}
-            <img src="/meme/{{ meme.id }}/image" class="card-img-top rounded-0 bg-dark-gray"
-                 alt="{{ meme.title }}" loading="lazy">
-            <div class="card-body">
-              <h2 class="h5 card-title fw-bold text-cream mb-1">{{ meme.title }}</h2>
-              {% if meme.caption %}
-                <p class="card-text text-gray mb-0">{{ meme.caption }}</p>
-              {% endif %}
-            </div>
-          </article>
-        </div>
-      {% endfor %}
-    </div>
-  {% else %}
-    {# Empty state #}
-    <div class="bg-red text-cream rounded-5 text-center p-5 shadow-dark-red">
-      <i class="bi bi-emoji-dizzy display-4 text-yellow d-block mb-3"></i>
-      <h2 class="h4 fw-bold">No memes yet</h2>
-      <p class="text-cream mb-4">It's quiet in here. Too quiet.</p>
-      {% if username %}
-        <a href="{{ url_for('core.get_create_meme') }}" class="btn bg-dark-red text-cream fw-bold rounded-5 border-0">
-          Post the first one
-        </a>
-      {% else %}
-        <a href="{{ url_for('auth.get_login_form') }}" class="btn bg-dark-red text-cream fw-bold rounded-5 border-0">
-          Sign in to post
-        </a>
-      {% endif %}
-    </div>
-  {% endif %}
-  -->
-
-  <script type = "module" src = "{{ url_for('static', filename = 'js/home.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/home.js') }}"></script>
 {% endblock %}

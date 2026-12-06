@@ -1,0 +1,322 @@
+/* ===============================================================
+   Desire4Memes components (from the Figma design)
+   Each one sits on top of a stock Bootstrap component and only
+   changes Bootstrap's CSS variables where possible.
+   Palette and font variables live in theme.css.
+   =============================================================== */
+
+
+/* ---------------------------------------------------------------
+   Material Symbols helpers
+   Usage: <span class="material-symbols-outlined icon-lg">favorite</span>
+   --------------------------------------------------------------- */
+.material-symbols-outlined {
+  --icon-fill: 0;
+  --icon-opsz: 24;
+  font-size: 1.5rem;
+  line-height: 1;
+  vertical-align: middle;
+  user-select: none;
+  font-variation-settings: "FILL" var(--icon-fill), "wght" 400, "GRAD" 0, "opsz" var(--icon-opsz);
+}
+.material-symbols-outlined.icon-sm { font-size: 1.25rem; --icon-opsz: 20; }
+.material-symbols-outlined.icon-lg { font-size: 2.25rem; --icon-opsz: 40; }
+.material-symbols-outlined.icon-xl { font-size: 3rem;    --icon-opsz: 48; }
+.material-symbols-outlined.icon-fill { --icon-fill: 1; }
+
+
+/* ---------------------------------------------------------------
+   Header: .navbar + .navbar-d4m
+   Red bar with a dark-red strip along the bottom.
+   --------------------------------------------------------------- */
+.navbar-d4m {
+  --bs-navbar-padding-y: 0;
+  --bs-navbar-brand-color: var(--light);
+  --bs-navbar-brand-hover-color: var(--light);
+  --bs-navbar-brand-font-size: 2rem;
+  --bs-navbar-color: var(--light);
+  --bs-navbar-hover-color: var(--light);
+  --bs-navbar-active-color: var(--light);
+
+  min-height: 3.625rem;
+  background-color: var(--red);
+  border-bottom: 0.4375rem solid var(--dark-red);
+}
+.navbar-d4m .navbar-brand { line-height: 1; letter-spacing: 0.02em; }
+.navbar-d4m .nav-link { font-size: 1.05rem; }
+.navbar-d4m .nav-link:hover { opacity: 0.85; }
+
+
+/* ---------------------------------------------------------------
+   Button: .btn + .btn-d4m
+   Red button with a dark-red edge underneath; it presses down
+   when clicked. Size it with Bootstrap's .btn-lg / .btn-sm.
+   --------------------------------------------------------------- */
+.btn-d4m {
+  --bs-btn-color: var(--light);
+  --bs-btn-bg: var(--red);
+  --bs-btn-border-color: var(--red);
+  --bs-btn-hover-color: var(--light);
+  --bs-btn-hover-bg: var(--red);
+  --bs-btn-hover-border-color: var(--red);
+  --bs-btn-active-color: var(--light);
+  --bs-btn-active-bg: var(--red);
+  --bs-btn-active-border-color: var(--red);
+  --bs-btn-disabled-color: var(--light);
+  --bs-btn-disabled-bg: var(--red);
+  --bs-btn-disabled-border-color: var(--red);
+  --bs-btn-focus-shadow-rgb: 255, 0, 77;
+  --bs-btn-border-radius: var(--bs-border-radius);
+  --bs-btn-font-weight: 700;
+  --btn-edge: 0.375rem;
+
+  box-shadow: 0 var(--btn-edge) 0 var(--dark-red);
+  margin-bottom: var(--btn-edge);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.btn-d4m:hover  { filter: brightness(1.05); }
+.btn-d4m:active,
+.btn-d4m.active {
+  transform: translateY(calc(var(--btn-edge) - 0.125rem));
+  box-shadow: 0 0.125rem 0 var(--dark-red);
+}
+.btn-d4m.btn-lg { --bs-btn-font-weight: 400; --bs-btn-font-size: 1.375rem; }
+.btn-d4m.btn-sm { --btn-edge: 0.25rem; }
+
+
+/* ---------------------------------------------------------------
+   Card: .card + .card-d4m
+   White card with a flat edge underneath (gray by default).
+   Add .card-d4m-ink for the black edge on the login/register cards.
+   --------------------------------------------------------------- */
+.card-d4m {
+  --bs-card-bg: #FFFFFF;
+  --bs-card-border-width: 0;
+  --bs-card-border-radius: var(--bs-border-radius);
+  --bs-card-inner-border-radius: var(--bs-border-radius);
+  --card-edge-color: var(--gray);
+
+  box-shadow: 0 0.5rem 0 var(--card-edge-color);
+}
+.card-d4m-ink { --card-edge-color: var(--dark); }
+
+
+/* ---------------------------------------------------------------
+   Underline input: .input-group + .input-group-underline
+   Icon on the left, red text, red underline, no box.
+     <div class="input-group input-group-underline">
+       <span class="input-group-text"><span class="material-symbols-outlined">mail</span></span>
+       <input class="form-control" placeholder="Email">
+     </div>
+   --------------------------------------------------------------- */
+.input-group-underline {
+  border-bottom: 0.1875rem solid var(--red);
+  flex-wrap: nowrap;
+}
+.input-group-underline > .input-group-text,
+.input-group-underline > .form-control {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--red);
+}
+.input-group-underline > .input-group-text { padding-left: 0.25rem; padding-right: 0.5rem; }
+.input-group-underline > .form-control { padding-left: 0; }
+.input-group-underline > .form-control::placeholder { color: var(--red); opacity: 1; }
+.input-group-underline > .form-control:focus { box-shadow: none; }
+.input-group-underline:focus-within { border-bottom-color: var(--dark-red); }
+.input-group-underline.is-invalid   { border-bottom-color: var(--dark-red); }
+/* Bootstrap validation: show the feedback that follows an underline group */
+.was-validated .input-group-underline:has(:invalid) { border-bottom-color: var(--dark-red); }
+.was-validated .input-group-underline:has(:invalid) + .invalid-feedback { display: block; color: var(--dark-red); }
+
+
+/* ---------------------------------------------------------------
+   Segmented control: .btn-group + .btn-group-segmented
+   Bootstrap radio button group (.btn-check + label.btn).
+     <div class="btn-group btn-group-segmented" role="group">
+       <input type="radio" class="btn-check" name="sort" id="sort-recent" checked>
+       <label class="btn" for="sort-recent">Recent</label>
+       ...
+     </div>
+   --------------------------------------------------------------- */
+.btn-group-segmented {
+  border: 0.125rem solid var(--red);
+  border-radius: var(--bs-border-radius);
+  box-shadow: 0 0.25rem 0 var(--dark-red);
+  overflow: hidden;
+}
+.btn-group-segmented > .btn {
+  --bs-btn-color: var(--red);
+  --bs-btn-bg: var(--light);
+  --bs-btn-border-width: 0;
+  --bs-btn-border-radius: 0;
+  --bs-btn-hover-color: var(--red);
+  --bs-btn-hover-bg: #FFE4D6;
+  --bs-btn-active-color: var(--light);
+  --bs-btn-active-bg: var(--red);
+  --bs-btn-padding-x: 1.25rem;
+  --bs-btn-font-size: 1.05rem;
+  flex: 1 1 0;
+}
+.btn-group-segmented > .btn-check:checked + .btn {
+  color: var(--light);
+  background-color: var(--red);
+}
+
+
+/* ---------------------------------------------------------------
+   Meme frame: thick black border with rounded corners.
+   Wraps a meme image or canvas anywhere on the site.
+   --------------------------------------------------------------- */
+.meme-frame {
+  border: 0.25rem solid var(--dark);
+  border-radius: var(--bs-border-radius-lg);
+  overflow: hidden;
+  background-color: #FFFFFF;
+}
+.meme-frame > img,
+.meme-frame > canvas,
+.meme-frame .canvas-container { display: block; max-width: 100%; }
+
+
+/* ---------------------------------------------------------------
+   Editor tool list: .list-group + .list-group-tools inside a .card-d4m
+   Big icon + label rows; the active tool turns red.
+   --------------------------------------------------------------- */
+.list-group-tools {
+  --bs-list-group-bg: transparent;
+  --bs-list-group-border-width: 0;
+  --bs-list-group-color: var(--dark);
+  --bs-list-group-action-color: var(--dark);
+  --bs-list-group-action-hover-color: var(--red);
+  --bs-list-group-action-hover-bg: transparent;
+  --bs-list-group-action-active-color: var(--red);
+  --bs-list-group-action-active-bg: transparent;
+  --bs-list-group-active-color: var(--red);
+  --bs-list-group-active-bg: transparent;
+  --bs-list-group-active-border-color: transparent;
+  --bs-list-group-disabled-color: var(--gray);
+  --bs-list-group-disabled-bg: transparent;
+  --bs-list-group-item-padding-x: 2rem;
+  --bs-list-group-item-padding-y: 0.75rem;
+}
+.list-group-tools > .list-group-item {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  font-size: 1.25rem;
+}
+.list-group-tools > .list-group-item.active { z-index: auto; }
+.list-group-tools > .list-group-item:disabled { cursor: not-allowed; }
+
+
+/* Larger Post Meme! button on the editor */
+.btn-post { --bs-btn-font-size: 1.125rem; --bs-btn-padding-x: 0.75rem; --bs-btn-padding-y: 0.5rem; }
+
+
+/* ---------------------------------------------------------------
+   Meme detail page
+   --------------------------------------------------------------- */
+/* Like button: bare heart that fills red when pressed */
+.btn-like {
+  --bs-btn-border-width: 0;
+  --bs-btn-color: var(--dark);
+  --bs-btn-hover-color: var(--red);
+  --bs-btn-active-color: var(--red);
+  line-height: 1;
+}
+.btn-like[aria-pressed="true"] { color: var(--red); }
+.btn-like[aria-pressed="true"] .material-symbols-outlined { --icon-fill: 1; }
+
+/* Description card keeps the author's line breaks */
+.text-pre-line { white-space: pre-line; }
+.meme-description { min-height: 16rem; }
+
+/* Filled textarea (comment box) */
+.form-control-filled {
+  --bs-body-bg: #D9D9D9;
+  background-color: #D9D9D9;
+  border: 0;
+  resize: vertical;
+}
+.form-control-filled:focus { background-color: #E4E4E4; }
+
+
+/* ---------------------------------------------------------------
+   Modal: .modal-content + .modal-d4m (white card with a gray edge)
+   --------------------------------------------------------------- */
+.modal-d4m {
+  --bs-modal-bg: #FFFFFF;
+  --bs-modal-border-width: 0;
+  --bs-modal-border-radius: var(--bs-border-radius);
+  --bs-modal-inner-border-radius: var(--bs-border-radius);
+  box-shadow: 0 0.5rem 0 var(--gray);
+}
+
+
+/* ---------------------------------------------------------------
+   Login / Register background: campus photo filling the page.
+   Set on <body> through base.html's body_class block.
+   --------------------------------------------------------------- */
+.bg-auth {
+  background-color: var(--dark-blue);
+  background-image: url("../images/212805-grove-city-college-1827351659.webp");
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+
+/* ---------------------------------------------------------------
+   Meme card: .meme-frame + .meme-card
+   On hover/focus a dark overlay shows the author bar (top) and the
+   caption, likes and comment count (bottom). Built by meme_card.ts.
+   --------------------------------------------------------------- */
+.meme-card {
+  position: relative;
+  border-width: 0.1875rem;
+}
+.meme-card:has(.stretched-link:focus-visible) { outline: 0.1875rem solid var(--red); outline-offset: 0.125rem; }
+
+.meme-card-overlay {
+  position: absolute;
+  inset: 0;
+  color: var(--light);
+  background-color: rgba(0, 0, 0, 0.55);
+  font-size: 0.75rem;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.meme-card:hover .meme-card-overlay,
+.meme-card:focus-within .meme-card-overlay { opacity: 1; }
+
+.meme-card-header { background-color: rgba(95, 87, 79, 0.75); }
+
+.meme-card-caption {
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.meme-card-count { font-size: 0.6875rem; }
+
+
+/* ---------------------------------------------------------------
+   Avatar: square photo with rounded corners.
+   Size with .avatar-sm (26px), .avatar (66px), .avatar-xl (260px).
+   --------------------------------------------------------------- */
+.avatar {
+  --avatar-size: 4.125rem;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  object-fit: cover;
+  border-radius: var(--bs-border-radius-sm);
+  flex-shrink: 0;
+}
+.avatar-sm { --avatar-size: 1.625rem; border-radius: 0.375rem; }
+.avatar-xl { --avatar-size: 16.25rem; border-radius: var(--bs-border-radius); }
+/* Fills its column, up to the avatar size, staying square */
+.avatar-fluid { width: 100%; max-width: var(--avatar-size); height: auto; aspect-ratio: 1 / 1; }

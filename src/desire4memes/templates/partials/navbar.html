@@ -1,44 +1,23 @@
-{% macro navbar(brand="Desire4Meme", user=None) %}
-<nav class="navbar navbar-expand-lg bg-red shadow-dark-red text-light border-bottom sticky-top">
-  <div class="container">
-    <a class="navbar-brand fw-semibold" href="{{ url_for('core.get_home') }}">{{ brand }}</a>
+{#
+  Site header: red bar with a dark-red strip underneath.
+  Usage: {% from "partials/navbar.html" import navbar %}
+         {{ navbar(user = user) }}
+#}
+{% macro navbar(brand="Desire4Memes", user=None) %}
+<nav class="navbar navbar-d4m sticky-top py-0">
+  <div class="container-fluid px-4">
+    <a class="navbar-brand font-display" href="{{ url_for('core.get_home') }}">{{ brand }}</a>
+
     {% if user %}
-      <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+      <ul class="navbar-nav ms-auto">
         <li class="nav-item">
-          <a class = "nav-link" href = "{{ url_for('core.get_create_meme') }}">Create</a>
+          <a class="nav-link d-flex align-items-center gap-3" href="{{ url_for('core.get_user_profile', username = user.username) }}">
+            <span class="material-symbols-outlined icon-lg">account_circle</span>
+            <span>My Profile</span>
+          </a>
         </li>
       </ul>
     {% endif %}
-
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-            data-bs-target="#mainNav" aria-controls="mainNav"
-            aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-
-    <div class="collapse navbar-collapse" id="mainNav">
-      <ul class="navbar-nav ms-auto mb-2 mb-lg-0">      
-        {% if user %}
-          {% if user.is_admin %}
-            <li class="nav-item">
-              <p>Admin</p>
-            </li>
-          {% endif %}
-          <li class="nav-item">
-            <a class="nav-link {{ 'active' if active == 'user' }}" href="{{ url_for('core.get_account') }}">
-              <i class="bi bi-person-circle me-1"></i>{{ user.username }}
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class = "nav-link" href = "{{ url_for('auth.get_logout') }}">Logout</a>
-          </li>
-        {% else %}
-          <li class="nav-item">
-            <a class="nav-link {{ 'active' if active == 'login' }}" href="/login">Sign in</a>
-          </li>
-        {% endif %}
-      </ul>
-    </div>
   </div>
 </nav>
 {% endmacro %}

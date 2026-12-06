@@ -43,11 +43,6 @@ def get_create_meme():
 def get_account():
     return render_template("account.html", user = (None if not is_logged_in() else current_user))
 
-# Temporary: preview of the shared frontend components
-@core_bp.get("/styleguide")
-def get_styleguide():
-    return render_template("styleguide.html", user = (None if not is_logged_in() else current_user))
-
 @core_bp.get("/settings")
 @login_required
 def get_settings():

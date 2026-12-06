@@ -1,15 +1,6 @@
 import { Canvas, FabricImage, PencilBrush, Textbox } from "fabric";
-// ---------------------------------------------------------------
-// Canvas sizing
-// Every meme has the same "logical" width (MEME_WIDTH); the uploaded
-// image is resampled to it and the height follows its aspect ratio.
-// On screen the canvas is scaled with CSS to fill its column's width,
-// so every image fills the editor the same way regardless of its
-// resolution. Fabric maps the pointer through that CSS scaling.
-// ---------------------------------------------------------------
-const MEME_WIDTH = 1200; // width of every saved meme, in px
+const MEME_WIDTH = 1200;
 const DEFAULT_SIZE = { width: MEME_WIDTH, height: MEME_WIDTH };
-// Annotate brush and meme text styling
 const BRUSH = { color: "#FF004D", width: 6 };
 const TEXT_STYLE = {
     fontFamily: "Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif",
@@ -22,12 +13,12 @@ let canvas;
 let tool = "select";
 let size = { ...DEFAULT_SIZE };
 let hasBackground = false;
-let hadActiveObject = false; // was something selected when this click started?
+let hadActiveObject = false;
 function fitToFrame() {
     const column = document.getElementById("canvas_column");
     if (!(column instanceof HTMLElement))
         return;
-    const border = 8; // .meme-frame border, both sides
+    const border = 8;
     const available_width = column.clientWidth - border;
     const scale = available_width / size.width;
     canvas.setDimensions({ width: `${Math.floor(size.width * scale)}px`, height: `${Math.floor(size.height * scale)}px` }, { cssOnly: true });
@@ -39,9 +30,6 @@ function setLogicalSize(width, height) {
     fitToFrame();
     canvas.requestRenderAll();
 }
-// ---------------------------------------------------------------
-// Background image
-// ---------------------------------------------------------------
 function readImage(file) {
     return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file);
@@ -51,8 +39,6 @@ function readImage(file) {
         image.src = url;
     });
 }
-// Resamples to MEME_WIDTH and re-encodes as a data URL, so the saved
-// Fabric JSON is self-contained and every meme has the same width.
 function toDataURL(image) {
     const width = MEME_WIDTH;
     const height = Math.round(image.naturalHeight * (MEME_WIDTH / image.naturalWidth));
@@ -82,11 +68,6 @@ async function setBackground(file) {
         showError("That image couldn't be loaded. Try a PNG, JPEG, GIF or WebP file.");
     }
 }
-// ---------------------------------------------------------------
-// Tools
-// ---------------------------------------------------------------
-// Applies the current tool's rules to one object: anything can be picked
-// up in Select and Text mode, but text is only editable in Text mode.
 function applyToolTo(object) {
     object.selectable = tool === "select" || tool === "text";
     if (object instanceof Textbox)
@@ -130,8 +111,6 @@ function addText(left, top) {
 }
 function onCanvasMouseDown(event) {
     const target = event.target;
-    // In Text mode, clicking empty space adds a textbox, unless the click
-    // is just leaving a textbox that was being edited.
     if (tool === "text" && target === undefined && !hadActiveObject) {
         addText(event.scenePoint.x, event.scenePoint.y);
     }
@@ -149,9 +128,6 @@ function deleteActiveObjects() {
     canvas.discardActiveObject();
     canvas.requestRenderAll();
 }
-// ---------------------------------------------------------------
-// Posting
-// ---------------------------------------------------------------
 function updatePostButton() {
     const button = document.getElementById("open_post_dialog");
     if (button instanceof HTMLButtonElement)
@@ -180,8 +156,6 @@ async function postMeme(event) {
     if (submit)
         submit.disabled = true;
     canvas.discardActiveObject();
-    // Send the Fabric object itself (not a JSON string), plus the canvas
-    // size, which Fabric's toJSON() leaves out. The feed reads both.
     const fabric_json = { ...canvas.toJSON(), width: size.width, height: size.height };
     try {
         const response = await fetch("/api/create", {
@@ -205,9 +179,6 @@ async function postMeme(event) {
             submit.disabled = false;
     }
 }
-// ---------------------------------------------------------------
-// Setup
-// ---------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
     canvas = new Canvas("meme", {
         width: DEFAULT_SIZE.width,
@@ -221,9 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
     canvas.freeDrawingBrush = brush;
     canvas.on("mouse:down:before", () => { hadActiveObject = canvas.getActiveObject() !== undefined; });
     canvas.on("mouse:down", onCanvasMouseDown);
-    // Fabric adds drawn paths after the drawing ends; keep them unselectable while annotating.
     canvas.on("path:created", ({ path }) => applyToolTo(path));
-    // Upload Image
     const upload_input = document.getElementById("upload_image");
     if (!(upload_input instanceof HTMLInputElement)) {
         console.error("Error: Cannot find upload input");
@@ -235,30 +204,25 @@ document.addEventListener("DOMContentLoaded", () => {
             setBackground(file);
         upload_input.value = "";
     });
-    // Tool buttons
     document.querySelectorAll("[data-tool]").forEach(button => {
         button.addEventListener("click", () => setTool(button.dataset.tool));
     });
-    // Delete / Backspace removes the selection (but not while typing)
     document.addEventListener("keydown", (event) => {
         if (event.key !== "Delete" && event.key !== "Backspace")
             return;
         const focused = document.activeElement;
         if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
-            // Fabric's hidden textarea is used while editing a textbox
             if (!focused.hasAttribute("data-fabric"))
                 return;
         }
         deleteActiveObjects();
     });
-    // Post dialog
     const post_form = document.getElementById("post_form");
     if (!(post_form instanceof HTMLFormElement)) {
         console.error("Error: Cannot find post form");
         return;
     }
     post_form.addEventListener("submit", postMeme);
-    // Keep the canvas fitted to its column
     const column = document.getElementById("canvas_column");
     if (column instanceof HTMLElement)
         new ResizeObserver(fitToFrame).observe(column);
@@ -267,4 +231,3 @@ document.addEventListener("DOMContentLoaded", () => {
     setTool("select");
     updatePostButton();
 });
-//# sourceMappingURL=create_meme.js.map

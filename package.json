@@ -8,5 +8,8 @@
   },
   "allowScripts": {
     "canvas@3.2.3": true
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
   }
 }

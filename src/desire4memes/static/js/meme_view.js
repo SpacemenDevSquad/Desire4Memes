@@ -1,5 +1,3 @@
-// Meme detail page: draws the meme, and handles the like button and the
-// comment box (both front-end only until the backend supports them).
 import { MemeSchema, renderMemeImage } from "./meme_card.js";
 function readMeme() {
     const script = document.getElementById("meme_data");
@@ -34,7 +32,6 @@ async function drawMeme(meme) {
     image.alt = meme.title;
     frame.replaceChildren(image);
 }
-// TODO: likes endpoint. Toggles locally and resets on reload.
 function setUpLikeButton() {
     const button = document.getElementById("like_button");
     if (!(button instanceof HTMLButtonElement))
@@ -49,7 +46,6 @@ function setUpLikeButton() {
             count.textContent = String(base + (liked ? 1 : 0));
     });
 }
-// TODO: comments endpoint. For now the form explains that comments aren't saved.
 function setUpCommentForm() {
     const form = document.getElementById("comment_form");
     if (!(form instanceof HTMLFormElement))
@@ -66,4 +62,3 @@ document.addEventListener("DOMContentLoaded", () => {
     if (meme !== null)
         drawMeme(meme);
 });
-//# sourceMappingURL=meme_view.js.map

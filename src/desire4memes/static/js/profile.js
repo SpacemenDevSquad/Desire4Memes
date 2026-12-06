@@ -1,7 +1,4 @@
-// Profile page: the user's memes in a masonry grid, and the Follow button.
 import { MemeIndexSchema, Masonry, renderMemeImage, createMemeCard } from "./meme_card.js";
-// TODO: no endpoint returns one user's memes yet, so the grid stays empty.
-// Set this once one exists, e.g. (username) => `/api/user/${encodeURIComponent(username)}`.
 const USER_MEMES_URL = null;
 async function loadMemes(masonry, username) {
     if (USER_MEMES_URL === null)
@@ -22,7 +19,6 @@ async function loadMemes(masonry, username) {
         masonry.add(await createMemeCard(memes[i], images[i]));
     }
 }
-// TODO: follow endpoint. Toggles locally and resets on reload.
 function setUpFollowButton() {
     const button = document.getElementById("follow_button");
     if (!(button instanceof HTMLButtonElement))
@@ -42,4 +38,3 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     loadMemes(new Masonry(feed), feed.dataset.username ?? "");
 });
-//# sourceMappingURL=profile.js.map

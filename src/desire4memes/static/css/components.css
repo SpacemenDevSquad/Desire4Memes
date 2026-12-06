@@ -124,6 +124,9 @@
 .input-group-underline > .form-control:focus { box-shadow: none; }
 .input-group-underline:focus-within { border-bottom-color: var(--dark-red); }
 .input-group-underline.is-invalid   { border-bottom-color: var(--dark-red); }
+/* Bootstrap validation: show the feedback that follows an underline group */
+.was-validated .input-group-underline:has(:invalid) { border-bottom-color: var(--dark-red); }
+.was-validated .input-group-underline:has(:invalid) + .invalid-feedback { display: block; color: var(--dark-red); }
 
 
 /* ---------------------------------------------------------------
@@ -173,6 +176,53 @@
 .meme-frame > img,
 .meme-frame > canvas,
 .meme-frame .canvas-container { display: block; max-width: 100%; }
+
+
+/* ---------------------------------------------------------------
+   Editor tool list: .list-group + .list-group-tools inside a .card-d4m
+   Big icon + label rows; the active tool turns red.
+   --------------------------------------------------------------- */
+.list-group-tools {
+  --bs-list-group-bg: transparent;
+  --bs-list-group-border-width: 0;
+  --bs-list-group-color: var(--dark);
+  --bs-list-group-action-color: var(--dark);
+  --bs-list-group-action-hover-color: var(--red);
+  --bs-list-group-action-hover-bg: transparent;
+  --bs-list-group-action-active-color: var(--red);
+  --bs-list-group-action-active-bg: transparent;
+  --bs-list-group-active-color: var(--red);
+  --bs-list-group-active-bg: transparent;
+  --bs-list-group-active-border-color: transparent;
+  --bs-list-group-disabled-color: var(--gray);
+  --bs-list-group-disabled-bg: transparent;
+  --bs-list-group-item-padding-x: 2rem;
+  --bs-list-group-item-padding-y: 0.75rem;
+}
+.list-group-tools > .list-group-item {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  font-size: 1.25rem;
+}
+.list-group-tools > .list-group-item.active { z-index: auto; }
+.list-group-tools > .list-group-item:disabled { cursor: not-allowed; }
+
+
+/* Larger Post Meme! button on the editor */
+.btn-post { --bs-btn-font-size: 1.125rem; --bs-btn-padding-x: 0.75rem; --bs-btn-padding-y: 0.5rem; }
+
+
+/* ---------------------------------------------------------------
+   Modal: .modal-content + .modal-d4m (white card with a gray edge)
+   --------------------------------------------------------------- */
+.modal-d4m {
+  --bs-modal-bg: #FFFFFF;
+  --bs-modal-border-width: 0;
+  --bs-modal-border-radius: var(--bs-border-radius);
+  --bs-modal-inner-border-radius: var(--bs-border-radius);
+  box-shadow: 0 0.5rem 0 var(--gray);
+}
 
 
 /* ---------------------------------------------------------------

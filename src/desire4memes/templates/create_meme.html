@@ -1,12 +1,10 @@
 {% extends "base.html" %}
 
-{% block title %}Home | Desire4Memes{% endblock %}
+{% block title %}Create a Meme | Desire4Memes{% endblock %}
 
 {% block head %}
-  {# Page-specific <link>/<meta> tags go here #}
-  <!-- Import map tells the browser where to find bare module specifiers -->
-  <!-- Fabric standard resources are unreachable via GCC network? -->
-  <script type = "importmap">
+  {# Import map tells the browser where to find bare module specifiers #}
+  <script type="importmap">
     {
       "imports": {
         "fabric": "{{ url_for('static', filename='js/fabric.min.js') }}"
@@ -15,32 +13,114 @@
   </script>
 {% endblock %}
 
+{% block main_class %}container-xl px-4 py-5{% endblock %}
+
 {% block content %}
-  {# Header: title + sort + create button #}
-  <div class = "align-items-end justify-content-between gap-3 mb-5">
-    <div>
-      <h1 class = "display-5 fw-bold mb-1 text-ink">Create a Meme</h1>
-      <div class = "mb-1">
-        <h3 class = "text-ink">Upload a Meme Background:</h3>
-        <input class = "text-ink" type = "file" id = "add_meme_background" accept = "image/*">
+  <div id="create_error" class="alert bg-red text-cream border-0 py-2 small d-flex align-items-center gap-2 d-none" role="alert">
+    <span class="material-symbols-outlined icon-sm">error</span><span data-message></span>
+  </div>
+
+  <div class="row g-4 g-xl-5">
+
+    {# Canvas #}
+    <div id="canvas_column" class="col-lg-8">
+      <div class="meme-frame d-inline-block position-relative">
+        <canvas id="meme"></canvas>
+        <div id="canvas_hint" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-dark-gray pe-none">
+          <span class="material-symbols-outlined icon-xl mb-2">add_photo_alternate</span>
+          <span>Upload an image to get started</span>
+        </div>
       </div>
     </div>
 
-    <div class = "container-fluid mt-4 mb-4">
-      <canvas class = "border mx-auto" id = "meme"></canvas>
-    </div>
+    {# Tools #}
+    <div class="col-lg-4 col-xl-3 offset-xl-1 d-flex flex-column">
 
-    <div class = "d-inline-block m-2">
-        <ul class = "d-flex flex-column gap-2">
-            <button class = "btn rounded-0 border-0 fw-semibold bg-red text-cream" id = "add_rect">Add Rectangle</button>
-            <button class = "btn rounded-0 border-0 fw-semibold bg-red text-cream" id = "add_ellipse">Add Ellipse</button>
-            <button class = "btn rounded-0 border-0 fw-semibold bg-red text-cream" id = "add_textbox">Add Textbox</button>
-            <button class = "btn rounded-0 border-0 fw-semibold bg-red text-cream" id = "delete"><i class="bi bi-trash"></i></button>
-            
-            <button class = "btn rounded-0 border-0 fw-semibold bg-red text-cream" id = "post">Post</button>
-        </ul>
-    </div>
+      <div class="d-flex gap-3 mb-3">
+        <label for="upload_image" class="btn btn-d4m btn-sm flex-fill d-inline-flex align-items-center justify-content-center gap-2" role="button" tabindex="0"
+               onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }">
+          <span class="material-symbols-outlined icon-sm">upload</span>Upload Image
+        </label>
+        <input type="file" id="upload_image" class="d-none" accept="image/*">
 
-    <script type = "module" src = "{{ url_for('static', filename='js/create_meme.js') }}"></script>
+        {# TODO: needs a library of template images #}
+        <button type="button" class="btn btn-d4m btn-sm flex-fill d-inline-flex align-items-center justify-content-center gap-2" disabled title="Coming soon">
+          <span class="material-symbols-outlined icon-sm">image</span>Choose Image
+        </button>
+      </div>
+
+      <div class="card card-d4m mb-4">
+        <div class="list-group list-group-flush list-group-tools py-2" role="toolbar" aria-label="Editing tools">
+          <button type="button" class="list-group-item list-group-item-action" data-tool="select">
+            <span class="material-symbols-outlined icon-lg">ads_click</span>Select
+          </button>
+          <button type="button" class="list-group-item list-group-item-action" data-tool="text">
+            <span class="material-symbols-outlined icon-lg">text_fields</span>Add/Edit Text
+          </button>
+          <button type="button" class="list-group-item list-group-item-action" data-tool="annotate">
+            <span class="material-symbols-outlined icon-lg">edit</span>Annotate
+          </button>
+          <button type="button" class="list-group-item list-group-item-action" data-tool="erase">
+            <span class="material-symbols-outlined icon-lg">ink_eraser_off</span>Erase
+          </button>
+        </div>
+      </div>
+
+      {# TODO: stickers need a sticker library; filters come later #}
+      <div class="card card-d4m mb-4">
+        <div class="list-group list-group-flush list-group-tools py-2">
+          <button type="button" class="list-group-item list-group-item-action" disabled title="Coming soon">
+            <span class="material-symbols-outlined icon-lg">add_reaction</span>Add Stickers
+          </button>
+          <button type="button" class="list-group-item list-group-item-action" disabled title="Coming soon">
+            <span class="material-symbols-outlined icon-lg">filter_frames</span>Apply Filters
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-auto text-end">
+        <button type="button" id="open_post_dialog" class="btn btn-d4m btn-post d-inline-flex align-items-center gap-2"
+                data-bs-toggle="modal" data-bs-target="#post_dialog" disabled>
+          <span class="material-symbols-outlined">add_circle</span>Post Meme!
+        </button>
+      </div>
+    </div>
   </div>
+
+  {# Post dialog: title + caption #}
+  <div class="modal fade" id="post_dialog" tabindex="-1" aria-labelledby="post_dialog_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form id="post_form" class="modal-content modal-d4m" novalidate>
+        <div class="modal-header border-0 px-4 pt-4 pb-0">
+          <h1 class="modal-title h3 fw-bold" id="post_dialog_title">Post your meme</h1>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body px-4">
+          <div class="mb-4">
+            <label for="post_title" class="visually-hidden">Title</label>
+            <div class="input-group input-group-underline">
+              <span class="input-group-text" aria-hidden="true"><span class="material-symbols-outlined">title</span></span>
+              <input type="text" id="post_title" name="title" class="form-control" placeholder="Title" maxlength="64" required>
+            </div>
+            <div class="invalid-feedback">Give your meme a title.</div>
+          </div>
+
+          <label for="post_caption" class="form-label small text-red">Description</label>
+          <textarea id="post_caption" name="caption" class="form-control" rows="3" maxlength="128"
+                    placeholder="A fantastic description for a fantastic meme"></textarea>
+
+          <p class="text-red small mt-3 mb-0 d-none" data-post-error>Something went wrong posting your meme. Try again.</p>
+        </div>
+
+        <div class="modal-footer border-0 px-4 pb-4">
+          <button type="submit" class="btn btn-d4m d-inline-flex align-items-center gap-2">
+            <span class="material-symbols-outlined">add_circle</span>Post Meme!
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="{{ url_for('static', filename='js/create_meme.js') }}"></script>
 {% endblock %}

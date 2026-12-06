@@ -1,8 +1,4 @@
 import { MemeIndexSchema, Masonry, renderMemeImage, createMemeCard } from "./meme_card.js";
-// Endpoint for each tab. Trending and Popular have no backend yet.
-// Recent asks for the page before the last meme shown; until /api/newest
-// supports ?before=, it returns the same first page, nothing new comes
-// back, and infinite scroll stops after one page.
 const FEED_URL = {
     trending: null,
     recent: (before) => before === null ? "/api/newest" : `/api/newest?before=${before}`,
@@ -14,7 +10,7 @@ let seenIds = new Set();
 let lastId = null;
 let loading = false;
 let exhausted = false;
-let feedVersion = 0; // bumps when the tab changes, so stale fetches are ignored
+let feedVersion = 0;
 const elements = {
     feed: null,
     spinner: null,
@@ -47,7 +43,6 @@ async function loadNextPage() {
     const fresh = (index?.data ?? []).filter(meme => !seenIds.has(meme.id));
     if (fresh.length === 0)
         exhausted = true;
-    // Render in parallel, then place in order so the feed keeps its sort.
     const images = await Promise.all(fresh.map(renderMemeImage));
     for (let i = 0; i < fresh.length; i++) {
         const card = await createMemeCard(fresh[i], images[i]);
@@ -59,8 +54,6 @@ async function loadNextPage() {
     }
     elements.spinner?.classList.add("d-none");
     loading = false;
-    // The observer only fires when the sentinel enters the viewport, so
-    // keep loading while it is still on screen after this page.
     if (!exhausted && sentinelNearViewport())
         loadNextPage();
 }
@@ -78,7 +71,6 @@ function switchOrder(next) {
     exhausted = false;
     masonry.clear();
     elements.spinner?.classList.add("d-none");
-    // Tabs without an endpoint (Trending, Popular) just show an empty feed.
     if (FEED_URL[order] !== null)
         loadNextPage();
 }
@@ -91,20 +83,16 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
     masonry = new Masonry(elements.feed);
-    // Feed tabs (Bootstrap radio button group)
     document.querySelectorAll("input[name='feed_order']").forEach(radio => {
         radio.addEventListener("change", () => { if (radio.checked)
             switchOrder(radio.value); });
     });
-    // Search: no backend yet
     const search = document.getElementById("feed_search");
     if (search instanceof HTMLFormElement) {
         search.addEventListener("submit", (event) => {
             event.preventDefault();
-            // TODO: search endpoint
         });
     }
-    // Infinite scroll: load more when the sentinel under the grid nears the viewport.
     if (elements.sentinel instanceof HTMLElement) {
         const observer = new IntersectionObserver((entries) => {
             if (entries.some(entry => entry.isIntersecting))
@@ -114,4 +102,3 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     switchOrder(order);
 });
-//# sourceMappingURL=home.js.map

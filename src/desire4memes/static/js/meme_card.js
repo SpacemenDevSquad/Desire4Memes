@@ -1,13 +1,5 @@
-// Shared meme feed pieces: the API schema, rendering a stored Fabric
-// canvas to an image, the meme card with its hover overlay, and the
-// masonry grid. Used by the home feed (and later the profile page).
 import { z } from "zod";
 import { StaticCanvas, FabricImage } from "fabric";
-// ---------------------------------------------------------------
-// API schema
-// ---------------------------------------------------------------
-// Older posts stored the canvas as a JSON string inside the JSON body,
-// newer ones may store the object itself; accept both.
 const FabricJSONSchema = z.union([z.string(), z.record(z.string(), z.unknown())]);
 export const MemeSchema = z.object({
     id: z.number(),
@@ -21,15 +13,11 @@ export const MemeIndexSchema = z.object({
     count: z.number().int().nonnegative(),
     data: z.array(MemeSchema)
 });
-// TODO: replace once the backend provides likes, comments and post times.
 const PLACEHOLDER = {
     likes: "0",
     comments: "0",
     posted: ""
 };
-// ---------------------------------------------------------------
-// Rendering a stored Fabric canvas to an image
-// ---------------------------------------------------------------
 const FALLBACK_SIZE = { width: 800, height: 450 };
 function toFabricObject(fabric) {
     if (fabric === null)
@@ -43,9 +31,6 @@ function toFabricObject(fabric) {
         return null;
     }
 }
-// Canvas size is not part of Fabric's toJSON(). Prefer an explicit
-// width/height if the editor saved one, otherwise use the background
-// image's on-canvas size (the editor scales it to fill the canvas).
 function memeSize(json, canvas) {
     if (typeof json.width === "number" && typeof json.height === "number") {
         return { width: json.width, height: json.height };
@@ -56,8 +41,6 @@ function memeSize(json, canvas) {
     }
     return FALLBACK_SIZE;
 }
-// Renders once off-screen and returns a PNG data URL, so the feed
-// holds plain <img> elements instead of one live canvas per meme.
 export async function renderMemeImage(meme) {
     const json = toFabricObject(meme.fabric);
     if (json === null)
@@ -77,10 +60,6 @@ export async function renderMemeImage(meme) {
         canvas.dispose();
     }
 }
-// ---------------------------------------------------------------
-// Meme card
-// ---------------------------------------------------------------
-// Small DOM helper: element with classes and optional text.
 function el(tag, classes = [], text) {
     const element = document.createElement(tag);
     element.classList.add(...classes);
@@ -93,11 +72,9 @@ function icon(name, classes = []) {
     span.setAttribute("aria-hidden", "true");
     return span;
 }
-// Email is used as the username; show the part before the "@".
 export function displayName(user_id) {
     return user_id.split("@")[0];
 }
-// Placeholder avatar (no profile pictures yet): the user's first letter.
 export function placeholderAvatar(user_id, sizeClass = "avatar-sm") {
     const avatar = el("div", ["avatar", sizeClass, "bg-gray", "text-ink", "d-flex", "align-items-center", "justify-content-center", "fw-bold", "small"], displayName(user_id).charAt(0).toUpperCase());
     avatar.setAttribute("aria-hidden", "true");
@@ -111,12 +88,9 @@ function stat(iconName, value, label) {
     wrapper.appendChild(count);
     return wrapper;
 }
-// Async so the image is decoded (and has a height) before the masonry
-// grid measures columns to place it.
 export async function createMemeCard(meme, imageURL) {
     const card = el("article", ["meme-card", "meme-frame"]);
     card.dataset.memeId = String(meme.id);
-    // The meme itself
     if (imageURL !== null) {
         const image = el("img", ["d-block", "w-100"]);
         image.src = imageURL;
@@ -136,7 +110,6 @@ export async function createMemeCard(meme, imageURL) {
         missing.appendChild(inner);
         card.appendChild(missing);
     }
-    // Hover overlay
     const overlay = el("div", ["meme-card-overlay", "d-flex", "flex-column", "justify-content-between"]);
     const header = el("div", ["meme-card-header", "d-flex", "align-items-center", "gap-2", "px-2", "py-1"]);
     header.appendChild(placeholderAvatar(meme.user_id));
@@ -150,21 +123,12 @@ export async function createMemeCard(meme, imageURL) {
     overlay.appendChild(header);
     overlay.appendChild(footer);
     card.appendChild(overlay);
-    // Bootstrap .stretched-link makes the whole card open the meme page
     const link = el("a", ["stretched-link"]);
     link.href = `/meme/${meme.id}`;
     link.setAttribute("aria-label", meme.title);
     card.appendChild(link);
     return card;
 }
-// ---------------------------------------------------------------
-// Masonry grid
-// Bootstrap row with one flex column per visible column; each card goes
-// into the currently shortest column, so appending more cards (infinite
-// scroll) never moves the ones already placed.
-// Column visibility is driven by Bootstrap classes in the template:
-//   col 1: always   col 2: d-none d-sm-flex   cols 3-4: d-none d-lg-flex
-// ---------------------------------------------------------------
 export class Masonry {
     columns;
     cards = [];
@@ -216,4 +180,3 @@ export class Masonry {
         return this.cards.length;
     }
 }
-//# sourceMappingURL=meme_card.js.map

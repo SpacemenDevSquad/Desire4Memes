@@ -5,12 +5,16 @@
     "moduleResolution": "node16",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "strict": true,
-    "sourceMap": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": false,
     "rootDir": "src/desire4memes/typescript",
-    "outDir": "src/desire4memes/static/js"
+    "outDir": "src/desire4memes/static/js",
+
+    "removeComments": true,
+    "sourceMap": false,
+    "declaration": false,
+    "newLine": "lf"
   },
   "include": [
     "src/desire4memes/typescript/**/*.ts"

@@ -84,7 +84,7 @@ async function post_meme() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
             title: "Test",
-            fabric: canvas.toJSON(),
+            fabric: JSON.stringify(canvas.toJSON()),
             caption: "Not Yet Implemented"
         })
     });

@@ -1,1 +1,1 @@
-from desire4memes.models.models import User, Meme
+from desire4memes.models.models import User, Meme, meme_schema

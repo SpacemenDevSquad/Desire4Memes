@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { Canvas, FabricImage, Rect, Ellipse, Textbox } from "fabric";
 
 let canvas: Canvas;
@@ -6,8 +5,8 @@ let canvas: Canvas;
 function resize_canvas(canvas: Canvas) {
     const width: number = window.innerWidth / 1.5;
     const height: number = (9 * width) / 16;
-
     canvas.setDimensions({ width: width, height: height });
+    
     canvas.renderAll();
 }
 
@@ -95,7 +94,7 @@ async function post_meme() {
         headers: { "Content-Type": "application/json"},
         body: JSON.stringify({
             title: "Test",
-            fabric: canvas.toJSON(),
+            fabric: JSON.stringify(canvas.toJSON()),
             caption: "Not Yet Implemented"
         })
     });

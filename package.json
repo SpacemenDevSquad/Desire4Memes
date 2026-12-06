@@ -5,5 +5,8 @@
   "dependencies": {
     "fabric": "^7.4.0",
     "zod": "^4.6.7"
+  },
+  "allowScripts": {
+    "canvas@3.2.3": true
   }
 }

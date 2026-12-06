@@ -17,8 +17,6 @@ let exhausted = false;
 let feedVersion = 0; // bumps when the tab changes, so stale fetches are ignored
 const elements = {
     feed: null,
-    empty: null,
-    unavailable: null,
     spinner: null,
     sentinel: null
 };
@@ -60,7 +58,6 @@ async function loadNextPage() {
         masonry.add(card);
     }
     elements.spinner?.classList.add("d-none");
-    elements.empty?.classList.toggle("d-none", masonry.size > 0 || !exhausted);
     loading = false;
     // The observer only fires when the sentinel enters the viewport, so
     // keep loading while it is still on screen after this page.
@@ -80,22 +77,13 @@ function switchOrder(next) {
     loading = false;
     exhausted = false;
     masonry.clear();
-    elements.empty?.classList.add("d-none");
     elements.spinner?.classList.add("d-none");
-    const available = FEED_URL[order] !== null;
-    elements.unavailable?.classList.toggle("d-none", available);
-    if (elements.unavailable) {
-        const label = elements.unavailable.querySelector("[data-order-label]");
-        if (label)
-            label.textContent = order.charAt(0).toUpperCase() + order.slice(1);
-    }
-    if (available)
+    // Tabs without an endpoint (Trending, Popular) just show an empty feed.
+    if (FEED_URL[order] !== null)
         loadNextPage();
 }
 document.addEventListener("DOMContentLoaded", () => {
     elements.feed = document.getElementById("meme_feed");
-    elements.empty = document.getElementById("feed_empty");
-    elements.unavailable = document.getElementById("feed_unavailable");
     elements.spinner = document.getElementById("feed_spinner");
     elements.sentinel = document.getElementById("feed_sentinel");
     if (!(elements.feed instanceof HTMLElement)) {

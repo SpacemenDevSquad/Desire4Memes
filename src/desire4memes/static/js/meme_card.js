@@ -115,7 +115,6 @@ function stat(iconName, value, label) {
 // grid measures columns to place it.
 export async function createMemeCard(meme, imageURL) {
     const card = el("article", ["meme-card", "meme-frame"]);
-    card.tabIndex = 0;
     card.dataset.memeId = String(meme.id);
     // The meme itself
     if (imageURL !== null) {
@@ -151,6 +150,11 @@ export async function createMemeCard(meme, imageURL) {
     overlay.appendChild(header);
     overlay.appendChild(footer);
     card.appendChild(overlay);
+    // Bootstrap .stretched-link makes the whole card open the meme page
+    const link = el("a", ["stretched-link"]);
+    link.href = `/meme/${meme.id}`;
+    link.setAttribute("aria-label", meme.title);
+    card.appendChild(link);
     return card;
 }
 // ---------------------------------------------------------------

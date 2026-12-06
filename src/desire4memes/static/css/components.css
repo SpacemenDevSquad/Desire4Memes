@@ -11,16 +11,18 @@
    Usage: <span class="material-symbols-outlined icon-lg">favorite</span>
    --------------------------------------------------------------- */
 .material-symbols-outlined {
+  --icon-fill: 0;
+  --icon-opsz: 24;
   font-size: 1.5rem;
   line-height: 1;
   vertical-align: middle;
   user-select: none;
-  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  font-variation-settings: "FILL" var(--icon-fill), "wght" 400, "GRAD" 0, "opsz" var(--icon-opsz);
 }
-.material-symbols-outlined.icon-sm { font-size: 1.25rem; }
-.material-symbols-outlined.icon-lg { font-size: 2.25rem; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 40; }
-.material-symbols-outlined.icon-xl { font-size: 3rem;    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 48; }
-.material-symbols-outlined.icon-fill { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+.material-symbols-outlined.icon-sm { font-size: 1.25rem; --icon-opsz: 20; }
+.material-symbols-outlined.icon-lg { font-size: 2.25rem; --icon-opsz: 40; }
+.material-symbols-outlined.icon-xl { font-size: 3rem;    --icon-opsz: 48; }
+.material-symbols-outlined.icon-fill { --icon-fill: 1; }
 
 
 /* ---------------------------------------------------------------
@@ -214,6 +216,34 @@
 
 
 /* ---------------------------------------------------------------
+   Meme detail page
+   --------------------------------------------------------------- */
+/* Like button: bare heart that fills red when pressed */
+.btn-like {
+  --bs-btn-border-width: 0;
+  --bs-btn-color: var(--dark);
+  --bs-btn-hover-color: var(--red);
+  --bs-btn-active-color: var(--red);
+  line-height: 1;
+}
+.btn-like[aria-pressed="true"] { color: var(--red); }
+.btn-like[aria-pressed="true"] .material-symbols-outlined { --icon-fill: 1; }
+
+/* Description card keeps the author's line breaks */
+.text-pre-line { white-space: pre-line; }
+.meme-description { min-height: 16rem; }
+
+/* Filled textarea (comment box) */
+.form-control-filled {
+  --bs-body-bg: #D9D9D9;
+  background-color: #D9D9D9;
+  border: 0;
+  resize: vertical;
+}
+.form-control-filled:focus { background-color: #E4E4E4; }
+
+
+/* ---------------------------------------------------------------
    Modal: .modal-content + .modal-d4m (white card with a gray edge)
    --------------------------------------------------------------- */
 .modal-d4m {
@@ -247,9 +277,8 @@
 .meme-card {
   position: relative;
   border-width: 0.1875rem;
-  cursor: pointer;
 }
-.meme-card:focus-visible { outline: 0.1875rem solid var(--red); outline-offset: 0.125rem; }
+.meme-card:has(.stretched-link:focus-visible) { outline: 0.1875rem solid var(--red); outline-offset: 0.125rem; }
 
 .meme-card-overlay {
   position: absolute;
@@ -261,7 +290,7 @@
   transition: opacity 0.15s ease;
 }
 .meme-card:hover .meme-card-overlay,
-.meme-card:focus-visible .meme-card-overlay { opacity: 1; }
+.meme-card:focus-within .meme-card-overlay { opacity: 1; }
 
 .meme-card-header { background-color: rgba(95, 87, 79, 0.75); }
 

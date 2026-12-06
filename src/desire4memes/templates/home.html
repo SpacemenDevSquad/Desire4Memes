@@ -59,36 +59,5 @@
   </div>
   <div id="feed_sentinel" aria-hidden="true"></div>
 
-  {# Empty state #}
-  <div id="feed_empty" class="d-none row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-      <div class="card card-d4m text-center">
-        <div class="card-body p-5">
-          <span class="material-symbols-outlined icon-xl text-red d-block mb-3">sentiment_dissatisfied</span>
-          <h2 class="h4 fw-bold">No memes yet</h2>
-          <p class="mb-4">It's quiet in here. Too quiet.</p>
-          {% if user %}
-            <a href="{{ url_for('core.get_create_meme') }}" class="btn btn-d4m">Post the first one</a>
-          {% else %}
-            <a href="{{ url_for('auth.get_login_form') }}" class="btn btn-d4m">Sign in to post</a>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-  </div>
-
-  {# Shown for tabs that have no backend yet #}
-  <div id="feed_unavailable" class="d-none row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-      <div class="card card-d4m text-center">
-        <div class="card-body p-5">
-          <span class="material-symbols-outlined icon-xl text-red d-block mb-3">construction</span>
-          <h2 class="h4 fw-bold"><span data-order-label>Trending</span> is coming soon</h2>
-          <p class="mb-0">Check the Recent tab for now.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script type="module" src="{{ url_for('static', filename='js/home.js') }}"></script>
 {% endblock %}

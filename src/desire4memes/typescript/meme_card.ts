@@ -131,7 +131,6 @@ function stat(iconName: string, value: string, label: string): HTMLDivElement {
 // grid measures columns to place it.
 export async function createMemeCard(meme: Meme, imageURL: string | null): Promise<HTMLElement> {
     const card = el("article", ["meme-card", "meme-frame"]);
-    card.tabIndex = 0;
     card.dataset.memeId = String(meme.id);
 
     // The meme itself
@@ -166,6 +165,12 @@ export async function createMemeCard(meme: Meme, imageURL: string | null): Promi
     overlay.appendChild(header);
     overlay.appendChild(footer);
     card.appendChild(overlay);
+
+    // Bootstrap .stretched-link makes the whole card open the meme page
+    const link = el("a", ["stretched-link"]);
+    link.href = `/meme/${meme.id}`;
+    link.setAttribute("aria-label", meme.title);
+    card.appendChild(link);
 
     return card;
 }

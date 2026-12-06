@@ -37,13 +37,3 @@ def get_user_profile(username: str):
 @login_required
 def get_create_meme():
     return render_template("create_meme.html", user = (None if not is_logged_in() else current_user))
-
-@core_bp.get("/account")
-@login_required
-def get_account():
-    return render_template("account.html", user = (None if not is_logged_in() else current_user))
-
-@core_bp.get("/settings")
-@login_required
-def get_settings():
-    return render_template("settings.html", user = (None if not is_logged_in() else current_user))

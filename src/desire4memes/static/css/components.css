@@ -190,6 +190,42 @@
 
 
 /* ---------------------------------------------------------------
+   Meme card: .meme-frame + .meme-card
+   On hover/focus a dark overlay shows the author bar (top) and the
+   caption, likes and comment count (bottom). Built by meme_card.ts.
+   --------------------------------------------------------------- */
+.meme-card {
+  position: relative;
+  border-width: 0.1875rem;
+  cursor: pointer;
+}
+.meme-card:focus-visible { outline: 0.1875rem solid var(--red); outline-offset: 0.125rem; }
+
+.meme-card-overlay {
+  position: absolute;
+  inset: 0;
+  color: var(--light);
+  background-color: rgba(0, 0, 0, 0.55);
+  font-size: 0.75rem;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.meme-card:hover .meme-card-overlay,
+.meme-card:focus-visible .meme-card-overlay { opacity: 1; }
+
+.meme-card-header { background-color: rgba(95, 87, 79, 0.75); }
+
+.meme-card-caption {
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.meme-card-count { font-size: 0.6875rem; }
+
+
+/* ---------------------------------------------------------------
    Avatar: square photo with rounded corners.
    Size with .avatar-sm (26px), .avatar (66px), .avatar-xl (260px).
    --------------------------------------------------------------- */

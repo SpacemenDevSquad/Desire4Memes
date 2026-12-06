@@ -318,3 +318,5 @@
 }
 .avatar-sm { --avatar-size: 1.625rem; border-radius: 0.375rem; }
 .avatar-xl { --avatar-size: 16.25rem; border-radius: var(--bs-border-radius); }
+/* Fills its column, up to the avatar size, staying square */
+.avatar-fluid { width: 100%; max-width: var(--avatar-size); height: auto; aspect-ratio: 1 / 1; }

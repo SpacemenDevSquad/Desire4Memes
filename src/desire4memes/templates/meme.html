@@ -39,7 +39,9 @@
         </div>
 
         <div class="flex-grow-1 overflow-hidden">
-          <h1 class="h3 fw-bold mb-1 text-truncate">{{ author }}</h1>
+          <h1 class="h3 fw-bold mb-1 text-truncate">
+            <a class="link-body-emphasis text-decoration-none" href="{{ url_for('core.get_user_profile', username = meme.user_id) }}">{{ author }}</a>
+          </h1>
           {# TODO: followers #}
           <p class="small mb-0">0 Followers</p>
         </div>

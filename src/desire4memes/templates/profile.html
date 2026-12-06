@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile.username.split('@')[0] }} | Desire4Memes{% endblock %}
+
+{% block head %}
+  {# Import map tells the browser where to find bare module specifiers #}
+  <script type="importmap">
+    {
+      "imports": {
+        "zod": "https://cdn.jsdelivr.net/npm/zod@4.6.7/+esm",
+        "fabric": "{{ url_for('static', filename='js/fabric.min.js') }}"
+      }
+    }
+  </script>
+{% endblock %}
+
+{% block main_class %}container-xl px-4 py-5{% endblock %}
+
+{% block content %}
+  {# Email is the username: show the part before the "@" #}
+  {% set name = profile.username.split('@')[0] %}
+  {% set is_own_profile = user and user.username == profile.username %}
+
+  <div class="row g-4 g-xl-5">
+
+    {# Left: profile details #}
+    <div class="col-md-4 col-lg-3">
+      {# TODO: profile pictures; placeholder shows the first letter #}
+      <div class="avatar avatar-xl avatar-fluid bg-gray text-ink d-flex align-items-center justify-content-center fw-bold display-1 mb-3" aria-hidden="true">
+        {{ name[:1] | upper }}
+      </div>
+
+      <h1 class="display-6 fw-bold mb-0 text-break">{{ name }}</h1>
+      {# TODO: followers #}
+      <p class="fs-5 mb-2">0 Followers</p>
+
+      {% if user and not is_own_profile %}
+        {# TODO: follow endpoint (toggles locally only) #}
+        <button type="button" id="follow_button" class="btn btn-d4m btn-sm mb-3" aria-pressed="false">Follow +</button>
+      {% endif %}
+
+      {# TODO: bios #}
+      <div class="card card-d4m mt-2">
+        <div class="card-body px-4 py-3 fs-5 text-pre-line">This user hasn't written a bio yet.</div>
+      </div>
+    </div>
+
+    {# Right: the user's memes (masonry, 3 columns) #}
+    <div class="col-md-8 col-lg-9">
+      <div id="profile_feed" class="row g-3 g-xl-4" data-username="{{ profile.username }}">
+        <div class="col-12 col-lg-6 col-xl-4 d-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
+        <div class="col-lg-6 col-xl-4 d-none d-lg-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
+        <div class="col-xl-4 d-none d-xl-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="{{ url_for('static', filename='js/profile.js') }}"></script>
+{% endblock %}

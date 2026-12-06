@@ -1,0 +1,35 @@
+{#
+  Form helpers for the Figma-styled inputs.
+  Usage: {% from "partials/forms.html" import underline_field, flash_messages %}
+#}
+
+{#
+  WTForms field rendered as an underline input with a Material Symbols icon.
+  The label stays for screen readers but is hidden; the placeholder is the visible label.
+#}
+{% macro underline_field(field, icon, label, type=None, autocomplete=None, autofocus=False) %}
+<div class="mb-4">
+  <label for="{{ field.id }}" class="visually-hidden">{{ label }}</label>
+  <div class="input-group input-group-underline {{ 'is-invalid' if field.errors }}">
+    <span class="input-group-text" aria-hidden="true">
+      <span class="material-symbols-outlined">{{ icon }}</span>
+    </span>
+    {% set attrs = {"class_": "form-control", "placeholder": label} %}
+    {% if type %}{% set _ = attrs.update({"type": type}) %}{% endif %}
+    {% if autocomplete %}{% set _ = attrs.update({"autocomplete": autocomplete}) %}{% endif %}
+    {% if autofocus %}{% set _ = attrs.update({"autofocus": true}) %}{% endif %}
+    {{ field(**attrs) }}
+  </div>
+</div>
+{% endmacro %}
+
+{# Flashed messages as compact Bootstrap alerts #}
+{% macro flash_messages() %}
+{% with messages = get_flashed_messages() %}
+  {% for message in messages %}
+    <div class="alert bg-red text-cream border-0 py-2 small d-flex align-items-center gap-2" role="alert">
+      <span class="material-symbols-outlined icon-sm">error</span>{{ message }}
+    </div>
+  {% endfor %}
+{% endwith %}
+{% endmacro %}

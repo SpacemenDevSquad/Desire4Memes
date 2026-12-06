@@ -176,6 +176,20 @@
 
 
 /* ---------------------------------------------------------------
+   Login / Register background: campus photo filling the page.
+   Set on <body> through base.html's body_class block.
+   --------------------------------------------------------------- */
+.bg-auth {
+  background-color: var(--dark-blue);
+  background-image: url("../images/212805-grove-city-college-1827351659.webp");
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+
+/* ---------------------------------------------------------------
    Avatar: square photo with rounded corners.
    Size with .avatar-sm (26px), .avatar (66px), .avatar-xl (260px).
    --------------------------------------------------------------- */

@@ -7,3 +7,4 @@ flask_wtf
 cryptography
 pwdlib
 pwdlib[argon2]
+email_validator

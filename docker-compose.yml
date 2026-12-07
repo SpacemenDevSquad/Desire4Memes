@@ -1,0 +1,26 @@
+# Desire4Memes: one Flask container (gunicorn) with its SQLite database in a named volume.
+# Settings come from a .env file next to this one: copy .env.example to .env and edit it.
+# See the "Running with Docker" section of README.md for what each setting does.
+
+services:
+  web:
+    build:
+      context: .
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.15}
+    image: desire4memes:latest
+    container_name: desire4memes
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8000}:8000"
+    environment:
+      # Empty: a key is generated on first start and saved in the data volume (/data/.appenv)
+      SECRET_KEY: ${SECRET_KEY:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+    volumes:
+      # data.db, pepper.bin and .appenv
+      - desire4memes-data:/data
+
+volumes:
+  desire4memes-data:

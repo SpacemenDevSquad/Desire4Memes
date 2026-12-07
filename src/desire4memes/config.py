@@ -4,8 +4,35 @@ import os
 import secrets
 
 
+def get_data_dir() -> Path:
+    """
+    Folder holding data.db, pepper.bin and .appenv.
+    DESIRE4MEMES_DATA_DIR overrides it (the Docker image sets /data, a volume); otherwise the project root.
+    """
+    configured: str | None = os.environ.get("DESIRE4MEMES_DATA_DIR")
+    if configured:
+        data_dir = Path(configured).resolve()
+    else:
+        package_dir: Path = Path(__file__).parent.resolve()
+        data_dir = package_dir.parent.parent.resolve()
+
+    data_dir.mkdir(parents = True, exist_ok = True)
+    return data_dir
+
+
+def _env_flag(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def _ensure_secret_key(appenv_path: Path) -> str:
-    """Return SECRET_KEY from .appenv, generating and saving one if missing."""
+    """
+    Return SECRET_KEY: from the environment if set, else from .appenv,
+    else generate one and save it in .appenv so it survives restarts.
+    """
+    from_environment: str | None = os.environ.get("SECRET_KEY")
+    if from_environment:
+        return from_environment
+
     env: dict[str, str | None] = dotenv_values(appenv_path)
     secret_key = env.get("SECRET_KEY")
     if secret_key:
@@ -24,16 +51,20 @@ def _ensure_secret_key(appenv_path: Path) -> str:
 
 
 def get_config() -> type:
-    package_dir: Path = Path(__file__).parent.resolve()
-    project_dir: Path = package_dir.parent.parent.resolve()
+    data_dir: Path = get_data_dir()
 
-    db_file: Path = project_dir / "data.db"
+    db_file: Path = data_dir / "data.db"
 
-    appenv_path: Path = project_dir / ".appenv"
+    appenv_path: Path = data_dir / ".appenv"
     secret_key: str = _ensure_secret_key(appenv_path)
+
+    # Set when the site is served over HTTPS, so browsers only send the login cookies over HTTPS
+    cookies_secure: bool = _env_flag("SESSION_COOKIE_SECURE")
 
     class Config:
         SECRET_KEY: str = secret_key
         SQLALCHEMY_DATABASE_URI: str = f"sqlite:///{db_file}"
+        SESSION_COOKIE_SECURE: bool = cookies_secure
+        REMEMBER_COOKIE_SECURE: bool = cookies_secure
 
     return Config

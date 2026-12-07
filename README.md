@@ -1,7 +1,87 @@
-# IMPORTANT
+# Desire4Memes
 
-Please configure a SECRET_KEY in your local `.appenv`.
+COMP 422 final project: a Flask site for making, sharing, liking and commenting on memes.
 
-Please add a `data.db` file at the project root.
+## Running with Docker
 
-Run `npm install` to install TS dependancies.
+Requires Docker with Compose (Docker Desktop, or Docker Engine with the compose plugin).
+
+```bash
+cp .env.example .env      # optional: edit settings (see below)
+docker compose up -d --build
+```
+
+The site is then at <http://localhost:8000> (or the `HOST_PORT` you chose).
+
+Useful commands:
+
+```bash
+docker compose logs -f        # follow the server log
+docker compose down           # stop (data is kept)
+docker compose up -d --build  # rebuild after code changes
+```
+
+### Settings (`.env`)
+
+`docker-compose.yml` reads these from a `.env` file in the project root. Every one is optional; leave a setting out to use its default. `.env.example` lists them all with explanations.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `HOST_PORT` | `8000` | Port on the host machine that serves the site. The container always listens on 8000 internally; this maps `HOST_PORT` to it. |
+| `SECRET_KEY` | *(empty)* | Signs login sessions. When empty, a key is generated on first start and saved in the data volume, so it stays the same across restarts. Set it yourself to manage the key outside Docker. Changing it logs everyone out. |
+| `SESSION_COOKIE_SECURE` | `false` | Set to `true` when the site is served over HTTPS (for example behind a reverse proxy), so browsers only send login cookies over HTTPS. Leave `false` for plain `http://`, or logging in won't work. |
+| `WEB_CONCURRENCY` | `2` | Number of gunicorn worker processes handling requests. |
+| `PYTHON_VERSION` | `3.15` | Python version of the image (`python:<version>-slim`). Only takes effect on the next `--build`. |
+
+### What's in `docker-compose.yml`
+
+| Key | Value | Purpose |
+|---|---|---|
+| `build` | `.` | Builds the image from the `Dockerfile` in the project root, passing `PYTHON_VERSION`. |
+| `image` | `desire4memes:latest` | Name given to the built image. |
+| `container_name` | `desire4memes` | Fixed container name, for `docker logs desire4memes` etc. |
+| `restart` | `unless-stopped` | Restarts the container after a crash or reboot, unless you stopped it yourself. |
+| `ports` | `${HOST_PORT}:8000` | Publishes the site on the host. |
+| `environment` | `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `WEB_CONCURRENCY` | Passes the settings above into the container. |
+| `volumes` | `desire4memes-data:/data` | Named volume holding everything that must survive rebuilds (see below). |
+
+### Data and backups
+
+The `desire4memes-data` volume, mounted at `/data`, holds:
+
+- `data.db`: the SQLite database (users, memes, comments, likes, follows)
+- `pepper.bin`: the key that encrypts password hashes
+- `.appenv`: the generated `SECRET_KEY` (only when `SECRET_KEY` isn't set in `.env`)
+
+All three are created automatically on first start. **Keep `data.db` and `pepper.bin` together**: passwords in a database can only be checked with the `pepper.bin` it was created with.
+
+`docker compose down` keeps the volume. `docker compose down -v` **deletes it**, and with it every account and meme.
+
+To back up the volume to `desire4memes-backup.tar.gz` in the current folder:
+
+```bash
+docker run --rm -v desire4memes_desire4memes-data:/data -v "$PWD":/backup alpine \
+  tar czf /backup/desire4memes-backup.tar.gz -C /data .
+```
+
+(Compose prefixes the volume name with the project folder name; `docker volume ls` shows the exact name.)
+
+### How the image is built
+
+- **Stage 1 (`node:24-slim`)** compiles the TypeScript in `src/desire4memes/typescript` into `static/js`.
+- **Stage 2 (`python:<version>-slim`)** installs `requirements.txt` and runs the app with gunicorn on port 8000, as an unprivileged user.
+- A health check requests `/home` every 30 seconds; `docker compose ps` shows the result.
+
+## Local development
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+npm install
+
+npx tsc                                  # compile TypeScript to static/js
+cd src && flask --app desire4memes.wsgi run --debug
+```
+
+On first run, `data.db`, `pepper.bin` and `.appenv` (with a generated `SECRET_KEY`) are created in the project root. All three are git-ignored. To keep them elsewhere, set `DESIRE4MEMES_DATA_DIR` to another folder.

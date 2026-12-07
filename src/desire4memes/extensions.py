@@ -6,6 +6,7 @@ from flask_login import LoginManager
 from flask import Flask
 from sqlalchemy import event
 from desire4memes.authentication import Hasher
+from desire4memes.config import get_data_dir
 
 db = SQLAlchemy()
 
@@ -24,6 +25,10 @@ def InitializeDatabase(database: SQLAlchemy, app: Flask):
 
         database.create_all()
 
+        # Close the connections used above. Under gunicorn --preload this runs before the workers
+        # are forked, and SQLite connections must not be shared between processes.
+        database.engine.dispose()
+
 lm = LoginManager()
 
 def InitializeLoginManager(LoginManager: LoginManager, app: Flask):
@@ -37,16 +42,16 @@ def InitializeLoginManager(LoginManager: LoginManager, app: Flask):
         return get_user(username)
 
 
-package_dir: Path = Path(__file__).parent.resolve()
-project_dir: Path = package_dir.parent.parent.resolve()
-      
-pep_file: Path = project_dir / "pepper.bin"
+pep_file: Path = get_data_dir() / "pepper.bin"
 
 if not pep_file.exists():
     # Generate a pepper on first run, readable only by the owner.
-    fd = os.open(pep_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, 'wb') as fout:
-        fout.write(Hasher.random_pepper())
+    try:
+        fd = os.open(pep_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'wb') as fout:
+            fout.write(Hasher.random_pepper())
+    except FileExistsError:
+        pass  # another process created it first; use theirs
 
 with open(pep_file, 'rb') as fin:
     pepper_key = fin.read()

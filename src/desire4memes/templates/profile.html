@@ -34,6 +34,12 @@
       {# TODO: followers #}
       <p class="fs-5 mb-2">0 Followers</p>
 
+      {% if is_own_profile %}
+        <a href="{{ url_for('auth.get_logout') }}" class="btn btn-d4m btn-sm mb-3 d-inline-flex align-items-center gap-1">
+          <span class="material-symbols-outlined icon-sm" aria-hidden="true">logout</span>Log Out
+        </a>
+      {% endif %}
+
       {% if user and not is_own_profile %}
         {# TODO: follow endpoint (toggles locally only) #}
         <button type="button" id="follow_button" class="btn btn-d4m btn-sm mb-3" aria-pressed="false">Follow +</button>

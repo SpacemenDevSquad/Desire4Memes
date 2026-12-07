@@ -45,6 +45,8 @@
 .navbar-d4m .navbar-brand { line-height: 1; letter-spacing: 0.02em; }
 .navbar-d4m .nav-link { font-size: 1.05rem; }
 .navbar-d4m .nav-link:hover { opacity: 0.85; }
+/* Profile avatar in the header (36px) */
+.navbar-d4m .avatar-nav { --avatar-size: 2.25rem; font-size: 1.1rem; }
 
 
 /* ---------------------------------------------------------------

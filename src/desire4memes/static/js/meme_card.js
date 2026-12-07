@@ -6,7 +6,8 @@ export const MemeSchema = z.object({
     user_id: z.string(),
     title: z.string(),
     fabric: FabricJSONSchema.nullable(),
-    caption: z.string().nullable()
+    caption: z.string().nullable(),
+    like_count: z.number().int().nonnegative().default(0)
 });
 export const MemeIndexSchema = z.object({
     timestamp: z.iso.datetime({ offset: true }),
@@ -14,7 +15,6 @@ export const MemeIndexSchema = z.object({
     data: z.array(MemeSchema)
 });
 const PLACEHOLDER = {
-    likes: "0",
     comments: "0",
     posted: ""
 };
@@ -118,7 +118,7 @@ export async function createMemeCard(meme, imageURL) {
         header.appendChild(el("span", ["flex-shrink-0"], PLACEHOLDER.posted));
     const footer = el("div", ["d-flex", "align-items-end", "gap-3", "px-2", "pb-2"]);
     footer.appendChild(el("p", ["meme-card-caption", "flex-grow-1", "mb-0"], meme.caption ?? ""));
-    footer.appendChild(stat("favorite", PLACEHOLDER.likes, "likes"));
+    footer.appendChild(stat("favorite", String(meme.like_count), "likes"));
     footer.appendChild(stat("chat", PLACEHOLDER.comments, "comments"));
     overlay.appendChild(header);
     overlay.appendChild(footer);

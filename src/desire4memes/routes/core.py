@@ -3,8 +3,8 @@ from flask_login import login_required, current_user
 
 from desire4memes.routes import is_logged_in
 from desire4memes.extensions import db
-from desire4memes.models import Meme, meme_schema
-from desire4memes.queries import get_user
+from desire4memes.models import Meme, meme_schema, COMMENT_MAX_LENGTH
+from desire4memes.queries import get_user, has_liked_meme, is_following, get_follower_count
 
 core_bp = Blueprint("core", __name__)
 
@@ -24,14 +24,28 @@ def get_home_oldest():
 @core_bp.get("/meme/<int:meme_id>")
 def get_meme(meme_id: int):
     meme: Meme = db.get_or_404(Meme, meme_id)
-    return render_template("meme.html", user = (None if not is_logged_in() else current_user), meme = meme, meme_json = meme_schema.dump(meme))
+    return render_template(
+        "meme.html",
+        user = (None if not is_logged_in() else current_user),
+        meme = meme,
+        meme_json = meme_schema.dump(meme),
+        liked = is_logged_in() and has_liked_meme(meme.id, current_user.username),
+        author_follower_count = get_follower_count(meme.user_id),
+        comment_max_length = COMMENT_MAX_LENGTH,
+    )
 
 @core_bp.get("/user/<username>")
 def get_user_profile(username: str):
     profile = get_user(username)
     if profile is None:
         abort(404)
-    return render_template("profile.html", user = (None if not is_logged_in() else current_user), profile = profile)
+    return render_template(
+        "profile.html",
+        user = (None if not is_logged_in() else current_user),
+        profile = profile,
+        follower_count = get_follower_count(profile.username),
+        following = is_logged_in() and is_following(current_user.username, profile.username),
+    )
 
 @core_bp.get("/create")
 @login_required

@@ -31,8 +31,7 @@
       </div>
 
       <h1 class="display-6 fw-bold mb-0 text-break">{{ name }}</h1>
-      {# TODO: followers #}
-      <p class="fs-5 mb-2">0 Followers</p>
+      <p class="fs-5 mb-2"><span data-follower-count>{{ follower_count }}</span> <span data-follower-label>Follower{{ "" if follower_count == 1 else "s" }}</span></p>
 
       {% if is_own_profile %}
         <a href="{{ url_for('auth.get_logout') }}" class="btn btn-d4m btn-sm mb-3 d-inline-flex align-items-center gap-1">
@@ -41,8 +40,8 @@
       {% endif %}
 
       {% if user and not is_own_profile %}
-        {# TODO: follow endpoint (toggles locally only) #}
-        <button type="button" id="follow_button" class="btn btn-d4m btn-sm mb-3" aria-pressed="false">Follow +</button>
+        <button type="button" id="follow_button" class="btn btn-d4m btn-sm mb-3" data-username="{{ profile.username }}"
+                aria-pressed="{{ 'true' if following else 'false' }}">{{ "Following" if following else "Follow +" }}</button>
       {% endif %}
 
       {# TODO: bios #}

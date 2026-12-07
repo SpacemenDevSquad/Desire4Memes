@@ -18,7 +18,8 @@ export const MemeSchema = z.object({
     user_id: z.string(),
     title: z.string(),
     fabric: FabricJSONSchema.nullable(),
-    caption: z.string().nullable()
+    caption: z.string().nullable(),
+    like_count: z.number().int().nonnegative().default(0)
 });
 
 export type Meme = z.infer<typeof MemeSchema>;
@@ -31,9 +32,8 @@ export const MemeIndexSchema = z.object({
 
 export type MemeIndex = z.infer<typeof MemeIndexSchema>;
 
-// TODO: replace once the backend provides likes, comments and post times.
+// TODO: replace once the backend provides comment counts and post times.
 const PLACEHOLDER = {
-    likes: "0",
     comments: "0",
     posted: ""
 };
@@ -159,7 +159,7 @@ export async function createMemeCard(meme: Meme, imageURL: string | null): Promi
 
     const footer = el("div", ["d-flex", "align-items-end", "gap-3", "px-2", "pb-2"]);
     footer.appendChild(el("p", ["meme-card-caption", "flex-grow-1", "mb-0"], meme.caption ?? ""));
-    footer.appendChild(stat("favorite", PLACEHOLDER.likes, "likes"));
+    footer.appendChild(stat("favorite", String(meme.like_count), "likes"));
     footer.appendChild(stat("chat", PLACEHOLDER.comments, "comments"));
 
     overlay.appendChild(header);

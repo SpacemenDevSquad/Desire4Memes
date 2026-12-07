@@ -1,23 +1,37 @@
 {#
   Site header: red bar with a dark-red strip underneath.
+  Logged out: "Sign In". Logged in: "Create Meme" and the user's avatar, linking to their profile.
   Usage: {% from "partials/navbar.html" import navbar %}
-         {{ navbar(user = user) }}
+         {{ navbar(user = user, show_sign_in = True) }}
 #}
-{% macro navbar(brand="Desire4Memes", user=None) %}
+{% macro navbar(brand="Desire4Memes", user=None, show_sign_in=True) %}
 <nav class="navbar navbar-d4m sticky-top py-0">
   <div class="container-fluid px-4">
     <a class="navbar-brand font-display" href="{{ url_for('core.get_home') }}">{{ brand }}</a>
 
-    {% if user %}
-      <ul class="navbar-nav ms-auto">
+    <ul class="navbar-nav flex-row align-items-center gap-4 ms-auto">
+      {% if user %}
         <li class="nav-item">
-          <a class="nav-link d-flex align-items-center gap-3" href="{{ url_for('core.get_user_profile', username = user.username) }}">
-            <span class="material-symbols-outlined icon-lg">account_circle</span>
-            <span>My Profile</span>
+          <a class="nav-link d-flex align-items-center gap-2" href="{{ url_for('core.get_create_meme') }}">
+            <span class="material-symbols-outlined" aria-hidden="true">add_box</span>
+            <span>Create Meme</span>
           </a>
         </li>
-      </ul>
-    {% endif %}
+        <li class="nav-item">
+          {% set name = user.username.split('@')[0] %}
+          <a class="nav-link py-0" href="{{ url_for('core.get_user_profile', username = user.username) }}" aria-label="My profile ({{ name }})" title="My profile">
+            {# TODO: profile pictures; placeholder shows the first letter #}
+            <span class="avatar avatar-nav bg-gray text-ink d-flex align-items-center justify-content-center fw-bold" aria-hidden="true">
+              {{ name[:1] | upper }}
+            </span>
+          </a>
+        </li>
+      {% elif show_sign_in %}
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('auth.get_login_form') }}">Sign In</a>
+        </li>
+      {% endif %}
+    </ul>
   </div>
 </nav>
 {% endmacro %}

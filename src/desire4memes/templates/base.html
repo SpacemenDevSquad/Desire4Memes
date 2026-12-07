@@ -26,7 +26,8 @@
 </head>
 <body class="d-flex flex-column min-vh-100 {% block body_class %}{% endblock %}">
 
-  {{ navbar(user = user) }}
+  {# No "Sign In" link on the login/register pages themselves #}
+  {{ navbar(user = user, show_sign_in = request.blueprint != "auth") }}
 
   <main class="flex-grow-1 {% block main_class %}container py-5{% endblock %}">
     {% block content %}{% endblock %}

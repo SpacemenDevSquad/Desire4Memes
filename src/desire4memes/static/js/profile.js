@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MemeIndexSchema, Masonry, renderMemeImage, createMemeCard } from "./meme_card.js";
 const USER_MEMES_URL = null;
-async function loadMemes(masonry, username) {
+async function loadMemes(masonry, username, loginURL) {
     if (USER_MEMES_URL === null)
         return;
     const response = await fetch(USER_MEMES_URL(username));
@@ -17,7 +17,7 @@ async function loadMemes(masonry, username) {
     const memes = result.data.data;
     const images = await Promise.all(memes.map(renderMemeImage));
     for (let i = 0; i < memes.length; i++) {
-        masonry.add(await createMemeCard(memes[i], images[i]));
+        masonry.add(await createMemeCard(memes[i], images[i], loginURL));
     }
 }
 const FollowResultSchema = z.object({ following: z.boolean(), follower_count: z.number().int() });
@@ -70,5 +70,5 @@ document.addEventListener("DOMContentLoaded", () => {
         console.error("Error: Cannot find profile feed");
         return;
     }
-    loadMemes(new Masonry(feed), feed.dataset.username ?? "");
+    loadMemes(new Masonry(feed), feed.dataset.username ?? "", feed.dataset.loginUrl);
 });

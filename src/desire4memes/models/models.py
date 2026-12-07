@@ -9,6 +9,10 @@ import marshmallow.fields as marshmallow_fields
 
 from desire4memes.extensions import db
 
+def as_utc(moment: datetime) -> datetime:
+    """SQLite drops the time zone; times are always stored in UTC, so label them as such."""
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo = UTC)
+
 # ---------------------------------------------------------------
 # Association tables: one row per (user, thing) pair.
 # The composite primary key means a user can like / follow something only once.
@@ -41,8 +45,10 @@ class Meme(db.Model):
     title: Mapped[str] = mapped_column(String(64), nullable = False)
     fabric: Mapped[Dict] = mapped_column(JSON, nullable = True)
     caption: Mapped[str] = mapped_column(String(128), nullable = True)
-    # Kept in step with meme_likes by the like/unlike endpoints, so feeds don't count rows
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone = True), default = lambda: datetime.now(UTC), nullable = False)
+    # Kept in step with meme_likes / comments by the endpoints that change them, so feeds don't count rows
     like_count: Mapped[int] = mapped_column(Integer, default = 0, server_default = "0", nullable = False)
+    comment_count: Mapped[int] = mapped_column(Integer, default = 0, server_default = "0", nullable = False)
 
     comments: Mapped[list["Comment"]] = relationship(back_populates = "meme", lazy = "dynamic", cascade = "all, delete-orphan")
 
@@ -97,5 +103,9 @@ class MemeSchema(SQLAlchemyAutoSchema):
         sqla_session = db.session
 
     user_id = marshmallow_fields.String()
+    created_at = marshmallow_fields.Method("dump_created_at")
+
+    def dump_created_at(self, meme: Meme) -> str:
+        return as_utc(meme.created_at).isoformat()
 
 meme_schema = MemeSchema()

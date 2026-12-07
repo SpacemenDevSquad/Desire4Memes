@@ -2,7 +2,7 @@
 // (list, posting, and liking each one).
 
 import { z } from "zod";
-import { Meme, MemeSchema, renderMemeImage, displayName } from "./meme_card.js";
+import { Meme, MemeSchema, renderMemeImage, displayName, showLiked, setUpLikeToggle } from "./meme_card.js";
 
 function readMeme(): Meme | null {
     const script = document.getElementById("meme_data");
@@ -37,8 +37,6 @@ async function drawMeme(meme: Meme) {
 // API
 // ---------------------------------------------------------------
 
-const LikeResultSchema = z.object({ liked: z.boolean(), like_count: z.number().int() });
-
 const CommentSchema = z.object({
     id: z.number(),
     user_id: z.string(),
@@ -57,50 +55,9 @@ const CommentIndexSchema = z.object({
 
 const ErrorSchema = z.object({ error: z.string() });
 
-// PUT to like, DELETE to unlike. Returns the server's state, or null on failure.
-async function sendLike(url: string, liked: boolean): Promise<z.infer<typeof LikeResultSchema> | null> {
-    try {
-        const response = await fetch(url, { method: liked ? "PUT" : "DELETE" });
-        if (!response.ok) { console.error(`HTTP ${response.status} ${response.statusText}`); return null; }
-        const result = LikeResultSchema.safeParse(await response.json());
-        if (!result.success) { console.error("Error: " + result.error); return null; }
-        return result.data;
-    } catch (error) {
-        console.error("Error sending like:", error);
-        return null;
-    }
-}
-
 // ---------------------------------------------------------------
 // Like buttons (meme and comments)
 // ---------------------------------------------------------------
-
-function showLiked(button: HTMLButtonElement, liked: boolean, count: number, label: string) {
-    button.setAttribute("aria-pressed", String(liked));
-    button.setAttribute("aria-label", liked ? `Unlike ${label}` : `Like ${label}`);
-    const countElement = button.querySelector("[data-like-count]");
-    if (countElement) countElement.textContent = String(count);
-}
-
-// Shows the change at once, then settles on what the server says (or undoes it on failure).
-// Logged-out visitors are sent to the login page instead (loginURL).
-function setUpLikeToggle(button: HTMLButtonElement, url: string, label: string, loginURL: string | undefined) {
-    button.addEventListener("click", async () => {
-        if (loginURL) { window.location.href = loginURL; return; }
-        if (button.disabled) return;
-
-        const wasLiked = button.getAttribute("aria-pressed") === "true";
-        const oldCount = Number(button.querySelector("[data-like-count]")?.textContent ?? 0);
-
-        button.disabled = true;
-        showLiked(button, !wasLiked, oldCount + (wasLiked ? -1 : 1), label);
-
-        const result = await sendLike(url, !wasLiked);
-        if (result === null) showLiked(button, wasLiked, oldCount, label);
-        else showLiked(button, result.liked, result.like_count, label);
-        button.disabled = false;
-    });
-}
 
 function setUpLikeButton() {
     const button = document.getElementById("like_button");

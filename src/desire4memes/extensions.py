@@ -4,6 +4,7 @@ from pathlib import Path
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask import Flask
+from sqlalchemy import event
 from desire4memes.authentication import Hasher
 
 db = SQLAlchemy()
@@ -11,6 +12,14 @@ db = SQLAlchemy()
 def InitializeDatabase(database: SQLAlchemy, app: Flask):
     database.init_app(app)
     with app.app_context():
+        # SQLite ignores foreign keys (and ON DELETE CASCADE) unless each connection turns them on
+        if database.engine.dialect.name == "sqlite":
+            @event.listens_for(database.engine, "connect")
+            def enable_sqlite_foreign_keys(dbapi_connection, _):
+                cursor = dbapi_connection.cursor()
+                cursor.execute("PRAGMA foreign_keys = ON")
+                cursor.close()
+
         from desire4memes.models import User, Meme
 
         database.create_all()

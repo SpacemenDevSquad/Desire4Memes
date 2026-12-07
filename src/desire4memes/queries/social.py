@@ -44,6 +44,13 @@ def has_liked_meme(meme_id: int, username: str) -> bool:
     query = select(meme_likes).where(meme_likes.c.user_id == username, meme_likes.c.meme_id == meme_id)
     return db.session.execute(query).first() is not None
 
+def liked_meme_ids(meme_ids: list[int], username: str) -> set[int]:
+    """Which of these memes username has liked."""
+    if not meme_ids:
+        return set()
+    query = select(meme_likes.c.meme_id).where(meme_likes.c.user_id == username, meme_likes.c.meme_id.in_(meme_ids))
+    return set(db.session.scalars(query).all())
+
 def liked_comment_ids(comment_ids: list[int], username: str) -> set[int]:
     """Which of these comments username has liked."""
     if not comment_ids:
@@ -63,6 +70,8 @@ def get_meme_comments(meme_id: int) -> list[Comment]:
 def add_comment(meme_id: int, username: str, text: str) -> Comment:
     comment = Comment(meme_id = meme_id, user_id = username, text = text)
     db.session.add(comment)
+    # Same transaction as the insert, done in SQL so simultaneous comments can't overwrite the count
+    db.session.execute(update(Meme).where(Meme.id == meme_id).values(comment_count = Meme.comment_count + 1))
     db.session.commit()
     return comment
 

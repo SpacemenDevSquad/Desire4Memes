@@ -5,11 +5,11 @@ from flask import redirect, request, flash, url_for, Blueprint, jsonify
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 
-from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH
+from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, as_utc
 from desire4memes.extensions import db
 from desire4memes.queries import (
     get_recent_memes, get_oldest_memes, get_user,
-    set_meme_like, set_comment_like, liked_comment_ids,
+    set_meme_like, set_comment_like, liked_meme_ids, liked_comment_ids,
     get_meme_comments, add_comment,
     set_follow, is_following, get_follower_count,
 )
@@ -50,25 +50,29 @@ def post_create_meme():
     
     return "Something went wrong...", 422
 
-@api_bp.get("/api/newest")
-def api_get_recent_memes():
-    memes = get_recent_memes()
-    
-    return jsonify({
+def meme_index(memes: list[Meme]) -> dict:
+    """A page of memes for the feeds, each marked with whether the current user has liked it."""
+    liked: set[int] = set()
+    if is_logged_in():
+        liked = liked_meme_ids([m.id for m in memes], current_user.username)
+
+    data = meme_schema.dump(memes, many = True)
+    for item in data:
+        item["liked"] = item["id"] in liked
+
+    return {
         "timestamp": datetime.now(UTC).isoformat(),
         "count": len(memes),
-        "data": meme_schema.dump(memes, many = True)
-    })
+        "data": data
+    }
+
+@api_bp.get("/api/newest")
+def api_get_recent_memes():
+    return jsonify(meme_index(get_recent_memes()))
 
 @api_bp.get("/api/oldest")
 def api_get_oldest_memes():
-    memes = get_oldest_memes()
-
-    return jsonify({
-        "timestamp": datetime.now(UTC).isoformat(),
-        "count": len(memes),
-        "data": meme_schema.dump(memes, many = True)
-    })
+    return jsonify(meme_index(get_oldest_memes()))
 
 
 # ---------------------------------------------------------------
@@ -78,16 +82,11 @@ def api_get_oldest_memes():
 # ---------------------------------------------------------------
 
 def comment_to_json(comment: Comment, liked: bool) -> dict:
-    # SQLite drops the time zone; times are always stored in UTC, so label them as such
-    created_at: datetime = comment.created_at
-    if created_at.tzinfo is None:
-        created_at = created_at.replace(tzinfo = UTC)
-
     return {
         "id": comment.id,
         "user_id": comment.user_id,
         "text": comment.text,
-        "created_at": created_at.isoformat(),
+        "created_at": as_utc(comment.created_at).isoformat(),
         "like_count": comment.like_count,
         "liked": liked,
     }

@@ -52,7 +52,7 @@
 
     {# Right: the user's memes (masonry, 3 columns) #}
     <div class="col-md-8 col-lg-9">
-      <div id="profile_feed" class="row g-3 g-xl-4" data-username="{{ profile.username }}">
+      <div id="profile_feed" class="row g-3 g-xl-4" data-username="{{ profile.username }}" {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
         <div class="col-12 col-lg-6 col-xl-4 d-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
         <div class="col-lg-6 col-xl-4 d-none d-lg-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
         <div class="col-xl-4 d-none d-xl-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>

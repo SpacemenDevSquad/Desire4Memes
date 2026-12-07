@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MemeSchema, renderMemeImage, displayName } from "./meme_card.js";
+import { MemeSchema, renderMemeImage, displayName, showLiked, setUpLikeToggle } from "./meme_card.js";
 function readMeme() {
     const script = document.getElementById("meme_data");
     if (!(script instanceof HTMLScriptElement)) {
@@ -33,7 +33,6 @@ async function drawMeme(meme) {
     image.alt = meme.title;
     frame.replaceChildren(image);
 }
-const LikeResultSchema = z.object({ liked: z.boolean(), like_count: z.number().int() });
 const CommentSchema = z.object({
     id: z.number(),
     user_id: z.string(),
@@ -48,52 +47,6 @@ const CommentIndexSchema = z.object({
     data: z.array(CommentSchema)
 });
 const ErrorSchema = z.object({ error: z.string() });
-async function sendLike(url, liked) {
-    try {
-        const response = await fetch(url, { method: liked ? "PUT" : "DELETE" });
-        if (!response.ok) {
-            console.error(`HTTP ${response.status} ${response.statusText}`);
-            return null;
-        }
-        const result = LikeResultSchema.safeParse(await response.json());
-        if (!result.success) {
-            console.error("Error: " + result.error);
-            return null;
-        }
-        return result.data;
-    }
-    catch (error) {
-        console.error("Error sending like:", error);
-        return null;
-    }
-}
-function showLiked(button, liked, count, label) {
-    button.setAttribute("aria-pressed", String(liked));
-    button.setAttribute("aria-label", liked ? `Unlike ${label}` : `Like ${label}`);
-    const countElement = button.querySelector("[data-like-count]");
-    if (countElement)
-        countElement.textContent = String(count);
-}
-function setUpLikeToggle(button, url, label, loginURL) {
-    button.addEventListener("click", async () => {
-        if (loginURL) {
-            window.location.href = loginURL;
-            return;
-        }
-        if (button.disabled)
-            return;
-        const wasLiked = button.getAttribute("aria-pressed") === "true";
-        const oldCount = Number(button.querySelector("[data-like-count]")?.textContent ?? 0);
-        button.disabled = true;
-        showLiked(button, !wasLiked, oldCount + (wasLiked ? -1 : 1), label);
-        const result = await sendLike(url, !wasLiked);
-        if (result === null)
-            showLiked(button, wasLiked, oldCount, label);
-        else
-            showLiked(button, result.liked, result.like_count, label);
-        button.disabled = false;
-    });
-}
 function setUpLikeButton() {
     const button = document.getElementById("like_button");
     if (!(button instanceof HTMLButtonElement))

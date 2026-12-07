@@ -18,7 +18,11 @@ export const MemeSchema = z.object({
     user_id: z.string(),
     title: z.string(),
     fabric: FabricJSONSchema.nullable(),
-    caption: z.string().nullable()
+    caption: z.string().nullable(),
+    created_at: z.iso.datetime({ offset: true }).optional(),
+    like_count: z.number().int().nonnegative().default(0),
+    comment_count: z.number().int().nonnegative().default(0),
+    liked: z.boolean().default(false)   // by the current user; only the feed endpoints send it
 });
 
 export type Meme = z.infer<typeof MemeSchema>;
@@ -31,12 +35,53 @@ export const MemeIndexSchema = z.object({
 
 export type MemeIndex = z.infer<typeof MemeIndexSchema>;
 
-// TODO: replace once the backend provides likes, comments and post times.
-const PLACEHOLDER = {
-    likes: "0",
-    comments: "0",
-    posted: ""
-};
+// ---------------------------------------------------------------
+// Like buttons: shared by the feed cards, the meme page and comments
+// ---------------------------------------------------------------
+
+const LikeResultSchema = z.object({ liked: z.boolean(), like_count: z.number().int() });
+
+// PUT to like, DELETE to unlike. Returns the server's state, or null on failure.
+async function sendLike(url: string, liked: boolean): Promise<z.infer<typeof LikeResultSchema> | null> {
+    try {
+        const response = await fetch(url, { method: liked ? "PUT" : "DELETE" });
+        if (!response.ok) { console.error(`HTTP ${response.status} ${response.statusText}`); return null; }
+        const result = LikeResultSchema.safeParse(await response.json());
+        if (!result.success) { console.error("Error: " + result.error); return null; }
+        return result.data;
+    } catch (error) {
+        console.error("Error sending like:", error);
+        return null;
+    }
+}
+
+export function showLiked(button: HTMLButtonElement, liked: boolean, count: number, label: string) {
+    button.setAttribute("aria-pressed", String(liked));
+    button.setAttribute("aria-label", liked ? `Unlike ${label}` : `Like ${label}`);
+    const countElement = button.querySelector("[data-like-count]");
+    if (countElement) countElement.textContent = String(count);
+}
+
+// Shows the change at once, then settles on what the server says (or undoes it on failure).
+// Logged-out visitors are sent to the login page instead (loginURL).
+export function setUpLikeToggle(button: HTMLButtonElement, url: string, label: string, loginURL: string | undefined) {
+    button.addEventListener("click", async () => {
+        if (loginURL) { window.location.href = loginURL; return; }
+        if (button.disabled) return;
+
+        const wasLiked = button.getAttribute("aria-pressed") === "true";
+        const oldCount = Number(button.querySelector("[data-like-count]")?.textContent ?? 0);
+
+        button.disabled = true;
+        showLiked(button, !wasLiked, oldCount + (wasLiked ? -1 : 1), label);
+
+        const result = await sendLike(url, !wasLiked);
+        if (result === null) showLiked(button, wasLiked, oldCount, label);
+        else showLiked(button, result.liked, result.like_count, label);
+        button.disabled = false;
+    });
+}
+
 
 // ---------------------------------------------------------------
 // Rendering a stored Fabric canvas to an image
@@ -129,7 +174,32 @@ function stat(iconName: string, value: string, label: string): HTMLDivElement {
 
 // Async so the image is decoded (and has a height) before the masonry
 // grid measures columns to place it.
-export async function createMemeCard(meme: Meme, imageURL: string | null): Promise<HTMLElement> {
+// The heart on a card: likes/unlikes in place without opening the meme.
+// Sits above the card's stretched link (.meme-card-like) so the click reaches it.
+function likeButton(meme: Meme, loginURL: string | undefined): HTMLButtonElement {
+    const button = el("button", ["btn", "btn-like", "meme-card-like", "d-flex", "flex-column", "align-items-center", "lh-1", "p-0"]);
+    button.type = "button";
+    button.appendChild(icon("favorite"));
+    const count = el("span", ["meme-card-count", "mt-1"]);
+    count.dataset.likeCount = "";
+    button.appendChild(count);
+
+    const label = `meme "${meme.title}"`;
+    showLiked(button, meme.liked, meme.like_count, label);
+    setUpLikeToggle(button, `/api/meme/${meme.id}/like`, label, loginURL);
+    return button;
+}
+
+function postedTime(createdAt: string): HTMLTimeElement {
+    const posted = new Date(createdAt);
+    const time = el("time", ["flex-shrink-0"], posted.toLocaleDateString(undefined, { month: "short", day: "numeric" }));
+    time.dateTime = createdAt;
+    time.title = posted.toLocaleString();
+    return time;
+}
+
+// loginURL: set for logged-out visitors; clicking the heart goes there instead of liking.
+export async function createMemeCard(meme: Meme, imageURL: string | null, loginURL?: string): Promise<HTMLElement> {
     const card = el("article", ["meme-card", "meme-frame"]);
     card.dataset.memeId = String(meme.id);
 
@@ -155,12 +225,12 @@ export async function createMemeCard(meme: Meme, imageURL: string | null): Promi
     const header = el("div", ["meme-card-header", "d-flex", "align-items-center", "gap-2", "px-2", "py-1"]);
     header.appendChild(placeholderAvatar(meme.user_id));
     header.appendChild(el("span", ["text-truncate", "flex-grow-1"], displayName(meme.user_id)));
-    if (PLACEHOLDER.posted) header.appendChild(el("span", ["flex-shrink-0"], PLACEHOLDER.posted));
+    if (meme.created_at) header.appendChild(postedTime(meme.created_at));
 
     const footer = el("div", ["d-flex", "align-items-end", "gap-3", "px-2", "pb-2"]);
     footer.appendChild(el("p", ["meme-card-caption", "flex-grow-1", "mb-0"], meme.caption ?? ""));
-    footer.appendChild(stat("favorite", PLACEHOLDER.likes, "likes"));
-    footer.appendChild(stat("chat", PLACEHOLDER.comments, "comments"));
+    footer.appendChild(likeButton(meme, loginURL));
+    footer.appendChild(stat("chat", String(meme.comment_count), "comments"));
 
     overlay.appendChild(header);
     overlay.appendChild(footer);

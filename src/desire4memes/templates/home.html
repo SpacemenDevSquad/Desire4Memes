@@ -46,7 +46,8 @@
   </div>
 
   {# Masonry grid: home.ts places each card in the shortest visible column #}
-  <div id="meme_feed" class="row g-3">
+  {# Logged out: clicking a heart goes to the login page (data-login-url) #}
+  <div id="meme_feed" class="row g-3" {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
     <div class="col-12 col-sm-6 col-lg-3 d-flex flex-column gap-3" data-masonry-column></div>
     <div class="col-sm-6 col-lg-3 d-none d-sm-flex flex-column gap-3" data-masonry-column></div>
     <div class="col-lg-3 d-none d-lg-flex flex-column gap-3" data-masonry-column></div>

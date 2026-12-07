@@ -45,7 +45,7 @@ async function loadNextPage() {
         exhausted = true;
     const images = await Promise.all(fresh.map(renderMemeImage));
     for (let i = 0; i < fresh.length; i++) {
-        const card = await createMemeCard(fresh[i], images[i]);
+        const card = await createMemeCard(fresh[i], images[i], elements.feed?.dataset.loginUrl);
         if (version !== feedVersion)
             return;
         seenIds.add(fresh[i].id);

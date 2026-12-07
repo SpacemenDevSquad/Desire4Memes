@@ -5,9 +5,14 @@ from flask import redirect, request, flash, url_for, Blueprint, jsonify
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 
-from desire4memes.models import Meme, meme_schema
+from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, as_utc
 from desire4memes.extensions import db
-from desire4memes.queries import get_recent_memes, get_oldest_memes
+from desire4memes.queries import (
+    get_recent_memes, get_oldest_memes, get_user,
+    set_meme_like, set_comment_like, liked_meme_ids, liked_comment_ids,
+    get_meme_comments, add_comment,
+    set_follow, is_following, get_follower_count,
+)
 from desire4memes.routes import is_logged_in
 
 api_bp = Blueprint("api", __name__)
@@ -45,22 +50,108 @@ def post_create_meme():
     
     return "Something went wrong...", 422
 
-@api_bp.get("/api/newest")
-def api_get_recent_memes():
-    memes = get_recent_memes()
-    
-    return jsonify({
+def meme_index(memes: list[Meme]) -> dict:
+    """A page of memes for the feeds, each marked with whether the current user has liked it."""
+    liked: set[int] = set()
+    if is_logged_in():
+        liked = liked_meme_ids([m.id for m in memes], current_user.username)
+
+    data = meme_schema.dump(memes, many = True)
+    for item in data:
+        item["liked"] = item["id"] in liked
+
+    return {
         "timestamp": datetime.now(UTC).isoformat(),
         "count": len(memes),
-        "data": meme_schema.dump(memes, many = True)
-    })
+        "data": data
+    }
+
+@api_bp.get("/api/newest")
+def api_get_recent_memes():
+    return jsonify(meme_index(get_recent_memes()))
 
 @api_bp.get("/api/oldest")
 def api_get_oldest_memes():
-    memes = get_oldest_memes()
+    return jsonify(meme_index(get_oldest_memes()))
+
+
+# ---------------------------------------------------------------
+# Likes, comments and follows
+# PUT adds a like/follow and DELETE removes it, so repeating a request is harmless.
+# Responses always carry the new state and count, for the page to display.
+# ---------------------------------------------------------------
+
+def comment_to_json(comment: Comment, liked: bool) -> dict:
+    return {
+        "id": comment.id,
+        "user_id": comment.user_id,
+        "text": comment.text,
+        "created_at": as_utc(comment.created_at).isoformat(),
+        "like_count": comment.like_count,
+        "liked": liked,
+    }
+
+@api_bp.route("/api/meme/<int:meme_id>/like", methods = ["PUT", "DELETE"])
+@login_required
+def api_like_meme(meme_id: int):
+    db.get_or_404(Meme, meme_id)
+    liked: bool = request.method == "PUT"
+    like_count: int = set_meme_like(meme_id, current_user.username, liked)
+    return jsonify({ "liked": liked, "like_count": like_count })
+
+@api_bp.get("/api/meme/<int:meme_id>/comments")
+def api_get_comments(meme_id: int):
+    db.get_or_404(Meme, meme_id)
+    comments = get_meme_comments(meme_id)
+
+    liked: set[int] = set()
+    if is_logged_in():
+        liked = liked_comment_ids([c.id for c in comments], current_user.username)
 
     return jsonify({
         "timestamp": datetime.now(UTC).isoformat(),
-        "count": len(memes),
-        "data": meme_schema.dump(memes, many = True)
+        "count": len(comments),
+        "data": [comment_to_json(c, c.id in liked) for c in comments]
+    })
+
+@api_bp.post("/api/meme/<int:meme_id>/comments")
+@login_required
+def api_post_comment(meme_id: int):
+    # Requiring a JSON body means a form on another site can't post comments as the user
+    if not request.is_json:
+        return jsonify({ "error": "Expected a JSON body." }), 415
+
+    db.get_or_404(Meme, meme_id)
+
+    data = request.get_json(silent = True) or {}
+    text = data.get("text")
+    if not isinstance(text, str) or not text.strip():
+        return jsonify({ "error": "Comment can't be empty." }), 422
+    text = text.strip()
+    if len(text) > COMMENT_MAX_LENGTH:
+        return jsonify({ "error": f"Comment must be at most {COMMENT_MAX_LENGTH} characters." }), 422
+
+    comment: Comment = add_comment(meme_id, current_user.username, text)
+    return jsonify(comment_to_json(comment, False)), 201
+
+@api_bp.route("/api/comment/<int:comment_id>/like", methods = ["PUT", "DELETE"])
+@login_required
+def api_like_comment(comment_id: int):
+    db.get_or_404(Comment, comment_id)
+    liked: bool = request.method == "PUT"
+    like_count: int = set_comment_like(comment_id, current_user.username, liked)
+    return jsonify({ "liked": liked, "like_count": like_count })
+
+@api_bp.route("/api/user/<username>/follow", methods = ["PUT", "DELETE"])
+@login_required
+def api_follow_user(username: str):
+    if get_user(username) is None:
+        return jsonify({ "error": "User not found." }), 404
+    if username == current_user.username:
+        return jsonify({ "error": "You can't follow yourself." }), 400
+
+    set_follow(current_user.username, username, request.method == "PUT")
+    return jsonify({
+        "following": is_following(current_user.username, username),
+        "follower_count": get_follower_count(username)
     })

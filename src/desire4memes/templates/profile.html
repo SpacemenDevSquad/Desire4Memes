@@ -31,8 +31,7 @@
       </div>
 
       <h1 class="display-6 fw-bold mb-0 text-break">{{ name }}</h1>
-      {# TODO: followers #}
-      <p class="fs-5 mb-2">0 Followers</p>
+      <p class="fs-5 mb-2"><span data-follower-count>{{ follower_count }}</span> <span data-follower-label>Follower{{ "" if follower_count == 1 else "s" }}</span></p>
 
       {% if is_own_profile %}
         <a href="{{ url_for('auth.get_logout') }}" class="btn btn-d4m btn-sm mb-3 d-inline-flex align-items-center gap-1">
@@ -41,8 +40,8 @@
       {% endif %}
 
       {% if user and not is_own_profile %}
-        {# TODO: follow endpoint (toggles locally only) #}
-        <button type="button" id="follow_button" class="btn btn-d4m btn-sm mb-3" aria-pressed="false">Follow +</button>
+        <button type="button" id="follow_button" class="btn btn-d4m btn-sm mb-3" data-username="{{ profile.username }}"
+                aria-pressed="{{ 'true' if following else 'false' }}">{{ "Following" if following else "Follow +" }}</button>
       {% endif %}
 
       {# TODO: bios #}
@@ -53,7 +52,7 @@
 
     {# Right: the user's memes (masonry, 3 columns) #}
     <div class="col-md-8 col-lg-9">
-      <div id="profile_feed" class="row g-3 g-xl-4" data-username="{{ profile.username }}">
+      <div id="profile_feed" class="row g-3 g-xl-4" data-username="{{ profile.username }}" {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
         <div class="col-12 col-lg-6 col-xl-4 d-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
         <div class="col-lg-6 col-xl-4 d-none d-lg-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
         <div class="col-xl-4 d-none d-xl-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>

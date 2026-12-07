@@ -290,6 +290,9 @@
   font-size: 0.75rem;
   opacity: 0;
   transition: opacity 0.15s ease;
+  /* Above the card's stretched link, but clicks pass through to it, except on the heart (.meme-card-like) */
+  z-index: 2;
+  pointer-events: none;
 }
 .meme-card:hover .meme-card-overlay,
 .meme-card:focus-within .meme-card-overlay { opacity: 1; }
@@ -304,6 +307,17 @@
   overflow: hidden;
 }
 .meme-card-count { font-size: 0.6875rem; }
+/* Heart on a card: takes its own clicks (the overlay passes the rest to the link), light on the dark overlay */
+.meme-card-like {
+  --bs-btn-color: var(--light);
+  --bs-btn-hover-color: var(--red);
+  --bs-btn-active-color: var(--red);
+  --bs-btn-disabled-color: var(--light);
+  --bs-btn-disabled-opacity: 1;
+}
+/* Only while the overlay is showing, so a tap on a touchscreen can't like through an invisible heart */
+.meme-card:hover .meme-card-like,
+.meme-card:focus-within .meme-card-like { pointer-events: auto; }
 
 
 /* ---------------------------------------------------------------

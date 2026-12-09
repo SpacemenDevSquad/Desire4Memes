@@ -58,8 +58,11 @@ async function sendLike(url: string, liked: boolean): Promise<z.infer<typeof Lik
 export function showLiked(button: HTMLButtonElement, liked: boolean, count: number, label: string) {
     button.setAttribute("aria-pressed", String(liked));
     button.setAttribute("aria-label", liked ? `Unlike ${label}` : `Like ${label}`);
-    const countElement = button.querySelector("[data-like-count]");
-    if (countElement) countElement.textContent = String(count);
+    const countElement = button.querySelector<HTMLElement>("[data-like-count]");
+    if (countElement) {
+        countElement.dataset.likeCount = String(count);
+        countElement.textContent = compactCount(count);
+    }
 }
 
 // Shows the change at once, then settles on what the server says (or undoes it on failure).
@@ -70,7 +73,7 @@ export function setUpLikeToggle(button: HTMLButtonElement, url: string, label: s
         if (button.disabled) return;
 
         const wasLiked = button.getAttribute("aria-pressed") === "true";
-        const oldCount = Number(button.querySelector("[data-like-count]")?.textContent ?? 0);
+        const oldCount = Number(button.querySelector<HTMLElement>("[data-like-count]")?.dataset.likeCount ?? 0);
 
         button.disabled = true;
         showLiked(button, !wasLiked, oldCount + (wasLiked ? -1 : 1), label);
@@ -190,9 +193,30 @@ function likeButton(meme: Meme, loginURL: string | undefined): HTMLButtonElement
     return button;
 }
 
+// "1.4k", "12k", "3.2M": counts as the design shows them
+const COMPACT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+export function compactCount(value: number): string {
+    return COMPACT.format(value).toLowerCase().replace("m", "M").replace("b", "B");
+}
+
+// "now", "5m", "3h", "2d", "4w"; then the date ("Mar 4")
+export function relativeTime(date: Date, now: Date = new Date()): string {
+    const seconds = Math.max(0, (now.getTime() - date.getTime()) / 1000);
+    if (seconds < 60) return "now";
+    const minutes = seconds / 60;
+    if (minutes < 60) return `${Math.floor(minutes)}m`;
+    const hours = minutes / 60;
+    if (hours < 24) return `${Math.floor(hours)}h`;
+    const days = hours / 24;
+    if (days < 7) return `${Math.floor(days)}d`;
+    if (days < 35) return `${Math.floor(days / 7)}w`;
+    const sameYear = date.getFullYear() === now.getFullYear();
+    return date.toLocaleDateString(undefined, sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
+}
+
 function postedTime(createdAt: string): HTMLTimeElement {
     const posted = new Date(createdAt);
-    const time = el("time", ["flex-shrink-0"], posted.toLocaleDateString(undefined, { month: "short", day: "numeric" }));
+    const time = el("time", ["flex-shrink-0"], relativeTime(posted));
     time.dateTime = createdAt;
     time.title = posted.toLocaleString();
     return time;
@@ -230,7 +254,7 @@ export async function createMemeCard(meme: Meme, imageURL: string | null, loginU
     const footer = el("div", ["d-flex", "align-items-end", "gap-3", "px-2", "pb-2"]);
     footer.appendChild(el("p", ["meme-card-caption", "flex-grow-1", "mb-0"], meme.caption ?? ""));
     footer.appendChild(likeButton(meme, loginURL));
-    footer.appendChild(stat("chat", String(meme.comment_count), "comments"));
+    footer.appendChild(stat("chat", compactCount(meme.comment_count), "comments"));
 
     overlay.appendChild(header);
     overlay.appendChild(footer);
@@ -249,7 +273,10 @@ export async function createMemeCard(meme: Meme, imageURL: string | null, loginU
 // Masonry grid
 // Bootstrap row with one flex column per visible column; each card goes
 // into the currently shortest column, so appending more cards (infinite
-// scroll) never moves the ones already placed.
+// scroll) never moves the ones already placed. Empty columns tie at 0 and
+// the leftmost wins, so the first cards fill the top row left to right.
+// The row needs .align-items-start: a plain .row stretches every column to
+// the tallest one. Heights are measured from the cards, not the column box.
 // Column visibility is driven by Bootstrap classes in the template:
 //   col 1: always   col 2: d-none d-sm-flex   cols 3-4: d-none d-lg-flex
 // ---------------------------------------------------------------
@@ -260,6 +287,7 @@ export class Masonry {
     private visibleCount: number;
 
     constructor(root: HTMLElement) {
+        root.classList.add("align-items-start");
         this.columns = Array.from(root.querySelectorAll<HTMLElement>("[data-masonry-column]"));
         this.visibleCount = this.countVisible();
 
@@ -285,10 +313,19 @@ export class Masonry {
         if (visible.length === 0) return;
 
         let shortest = visible[0];
-        for (const column of visible) {
-            if (column.offsetHeight < shortest.offsetHeight) shortest = column;
+        let shortestHeight = Masonry.contentHeight(shortest);
+        for (const column of visible.slice(1)) {
+            const height = Masonry.contentHeight(column);
+            if (height < shortestHeight) { shortest = column; shortestHeight = height; }
         }
         shortest.appendChild(card);
+    }
+
+    // How far the column's cards reach below its top (0 when empty)
+    private static contentHeight(column: HTMLElement): number {
+        const last = column.lastElementChild;
+        if (last === null) return 0;
+        return last.getBoundingClientRect().bottom - column.getBoundingClientRect().top;
     }
 
     add(card: HTMLElement) {

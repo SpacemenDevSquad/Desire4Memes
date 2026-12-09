@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Sitemap | Desire4Memes{% endblock %}
+
+{% block body_class %}bg-snow{% endblock %}
+{% block main_class %}container-fluid px-3 px-sm-5 py-5{% endblock %}
+
+{% block content %}
+  <div class="info-column-narrow ms-lg-2 mt-lg-4">
+    <section class="card card-d4m card-d4m-ink card-edge-sm">
+      <div class="card-body info-card-body">
+        <h1 class="type-big mb-3">Sitemap</h1>
+        <ul class="type-p1 mb-0 ps-4">
+          <li><a class="info-link" href="{{ url_for('core.get_index') }}">Front Page</a></li>
+          <li><a class="info-link" href="{{ url_for('auth.get_login_form') }}">Login</a></li>
+          <li><a class="info-link" href="{{ url_for('auth.get_signup_form') }}">Register</a></li>
+          <li><a class="info-link" href="{{ url_for('core.get_home') }}">Home</a></li>
+          <li><a class="info-link" href="{{ url_for('core.get_create_meme') }}">Create Meme</a></li>
+          <li><a class="info-link" href="{{ url_for('core.get_settings') }}">User Settings</a></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+{% endblock %}

@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, as_utc
 from desire4memes.extensions import db
 from desire4memes.queries import (
-    get_recent_memes, get_oldest_memes, get_user,
+    get_recent_memes, get_oldest_memes, get_user, get_user_memes,
     set_meme_like, set_comment_like, liked_meme_ids, liked_comment_ids,
     get_meme_comments, add_comment,
     set_follow, is_following, get_follower_count,
@@ -69,6 +69,12 @@ def meme_index(memes: list[Meme]) -> dict:
 @api_bp.get("/api/newest")
 def api_get_recent_memes():
     return jsonify(meme_index(get_recent_memes()))
+
+@api_bp.get("/api/user/<username>/memes")
+def api_get_user_memes(username: str):
+    if get_user(username) is None:
+        return jsonify({ "error": "User not found." }), 404
+    return jsonify(meme_index(get_user_memes(username)))
 
 @api_bp.get("/api/oldest")
 def api_get_oldest_memes():

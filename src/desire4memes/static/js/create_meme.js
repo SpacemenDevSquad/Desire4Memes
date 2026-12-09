@@ -1,7 +1,7 @@
 import { Canvas, FabricImage, PencilBrush, Textbox } from "fabric";
 const MEME_WIDTH = 1200;
 const DEFAULT_SIZE = { width: MEME_WIDTH, height: MEME_WIDTH };
-const BRUSH = { color: "#FF004D", width: 6 };
+const BRUSH = { color: "#EC0B0B", width: 6 };
 const TEXT_STYLE = {
     fontFamily: "Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif",
     fill: "#FFFFFF",
@@ -90,6 +90,9 @@ function setTool(next) {
         const active = button.dataset.tool === tool;
         button.classList.toggle("active", active);
         button.setAttribute("aria-pressed", String(active));
+    });
+    document.querySelectorAll("[data-tool-options]").forEach(panel => {
+        panel.classList.toggle("d-none", panel.dataset.toolOptions !== tool);
     });
 }
 function addText(left, top) {
@@ -204,6 +207,16 @@ document.addEventListener("DOMContentLoaded", () => {
             setBackground(file);
         upload_input.value = "";
     });
+    const color_input = document.getElementById("brush_color");
+    const color_value = document.querySelector("[data-color-value]");
+    if (color_input instanceof HTMLInputElement) {
+        color_input.value = BRUSH.color;
+        color_input.addEventListener("input", () => {
+            brush.color = color_input.value;
+            if (color_value)
+                color_value.textContent = color_input.value.toUpperCase();
+        });
+    }
     document.querySelectorAll("[data-tool]").forEach(button => {
         button.addEventListener("click", () => setTool(button.dataset.tool));
     });

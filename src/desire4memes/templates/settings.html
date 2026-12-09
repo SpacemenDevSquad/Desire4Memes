@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{#
+  User settings. Visual only for now: the database has nowhere to keep two-factor
+  or notification settings, so every control here is disabled ("Coming soon").
+#}
+{% block title %}Settings | Desire4Memes{% endblock %}
+
+{% block main_class %}container-xl px-4 py-5{% endblock %}
+
+{% block content %}
+  <div class="row g-4 g-xl-5">
+
+    {# Left: settings sections #}
+    <div class="col-md-4 col-lg-3">
+      <nav class="card card-d4m settings-nav" aria-label="Settings sections">
+        <ul class="list-unstyled mb-0 py-3">
+          <li>
+            <a class="settings-nav-link active" href="{{ url_for('core.get_settings') }}" aria-current="page">
+              <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>Account
+            </a>
+          </li>
+          <li>
+            <span class="settings-nav-link" aria-disabled="true" title="Coming soon">
+              <span class="material-symbols-outlined" aria-hidden="true">notifications</span>Notifications
+            </span>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+    {# Right: the Account section #}
+    <div class="col-md-8 col-lg-9">
+      <h1 class="type-big text-red settings-heading pb-3 mb-4">Account</h1>
+
+      <section class="mb-5" aria-labelledby="settings_email">
+        <h2 class="type-h3 mb-3" id="settings_email">Email</h2>
+        <label for="settings_email_value" class="visually-hidden">Your email</label>
+        <input type="email" id="settings_email_value" class="form-control settings-field type-p1 mb-3" value="{{ user.username }}" readonly>
+        <button type="button" class="btn btn-d4m btn-sm" disabled title="Coming soon">Change Email</button>
+      </section>
+
+      <section aria-labelledby="settings_auth">
+        <h2 class="type-h3 mb-3" id="settings_auth">Authentication</h2>
+        <div class="d-flex flex-column align-items-start gap-2">
+          <button type="button" class="btn btn-d4m btn-sm" disabled title="Coming soon">Change Password</button>
+          <button type="button" class="btn btn-d4m btn-sm" disabled title="Coming soon">Add Two-Factor Authentication</button>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

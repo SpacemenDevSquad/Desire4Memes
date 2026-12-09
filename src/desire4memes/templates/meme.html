@@ -14,7 +14,9 @@
   </script>
 {% endblock %}
 
-{% block main_class %}container-xl px-4 py-5{% endblock %}
+{% block main_class %}container-xl px-4 py-4{% endblock %}
+{# No footer: the design ends these pages with the feed / editor #}
+{% block footer %}{% endblock %}
 
 {% block content %}
   {# Email is the username: show the part before the "@" #}
@@ -32,46 +34,49 @@
         </div>
       </div>
 
-      <div class="d-flex align-items-center gap-3 mb-4">
+      <div class="d-flex align-items-center gap-3 mb-3">
         {# TODO: profile pictures; placeholder shows the first letter #}
-        <div class="avatar bg-gray text-ink d-flex align-items-center justify-content-center fw-bold fs-3" aria-hidden="true">
+        <div class="avatar avatar-md bg-gray text-ink d-flex align-items-center justify-content-center fw-bold fs-4" aria-hidden="true">
           {{ author[:1] | upper }}
         </div>
 
         <div class="flex-grow-1 overflow-hidden">
-          <h1 class="h3 fw-bold mb-1 text-truncate">
+          <p class="type-h3 mb-1 text-truncate">
             <a class="link-body-emphasis text-decoration-none" href="{{ url_for('core.get_user_profile', username = meme.user_id) }}">{{ author }}</a>
-          </h1>
-          <p class="small mb-0">{{ author_follower_count }} Follower{{ "" if author_follower_count == 1 else "s" }}</p>
+          </p>
+          <p class="type-meta mb-0">{{ author_follower_count }} Follower{{ "" if author_follower_count == 1 else "s" }}</p>
         </div>
 
         {# Logged out: clicking goes to the login page (data-login-url) #}
         <button type="button" id="like_button" class="btn btn-like d-flex flex-column align-items-center p-0"
                 data-meme-id="{{ meme.id }}" aria-pressed="{{ 'true' if liked else 'false' }}" aria-label="{{ 'Unlike' if liked else 'Like' }}"
                 {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
-          <span class="material-symbols-outlined icon-xl" aria-hidden="true">favorite</span>
-          <span class="fs-5" data-like-count>{{ meme.like_count }}</span>
+          <span class="material-symbols-outlined icon-like-lg" aria-hidden="true">favorite</span>
+          <span class="like-count-lg" data-like-count="{{ meme.like_count }}">{{ meme.like_count }}</span>
         </button>
       </div>
 
       <div class="card card-d4m">
-        <div class="card-body p-4 fs-5 text-pre-line meme-description">{{ meme.caption or "" }}</div>
+        <div class="card-body px-4 py-3 meme-description">
+          <h1 class="type-h3 mb-3">{{ meme.title }}</h1>
+          {% if meme.caption %}<p class="type-p1 text-pre-line mb-0">{{ meme.caption }}</p>{% endif %}
+        </div>
       </div>
     </div>
 
     {# Right: comment composer + comments #}
     <div class="col-lg-7">
-      <form id="comment_form" class="card card-d4m mb-5" data-meme-id="{{ meme.id }}">
-        <div class="card-body p-3">
+      <form id="comment_form" class="card card-d4m card-edge-lg mb-4" data-meme-id="{{ meme.id }}">
+        <div class="card-body p-2 pb-3 px-3">
           <label for="comment_text" class="visually-hidden">Write a comment</label>
           <textarea id="comment_text" name="comment" class="form-control form-control-filled mb-3" rows="4" maxlength="{{ comment_max_length }}"
                     placeholder="Write a comment…" {{ "disabled" if not user }}></textarea>
           <div class="d-flex align-items-center justify-content-end gap-3">
             <span class="small text-red d-none" role="alert" data-comment-error></span>
             {% if user %}
-              <button type="submit" class="btn btn-d4m">Post +</button>
+              <button type="submit" class="btn btn-d4m btn-comment">Post +</button>
             {% else %}
-              <a href="{{ url_for('auth.get_login_form') }}" class="btn btn-d4m">Sign in to comment</a>
+              <a href="{{ url_for('auth.get_login_form') }}" class="btn btn-d4m btn-comment">Sign in to comment</a>
             {% endif %}
           </div>
         </div>
@@ -80,22 +85,22 @@
       {# One comment card; meme_view.ts clones it for each comment #}
       <template id="comment_template">
         <article class="card card-d4m mb-3">
-          <div class="card-body">
+          <div class="card-body px-3 pt-2 pb-1">
             <div class="d-flex align-items-center gap-2 mb-2">
               <div class="avatar avatar-sm bg-gray text-ink d-flex align-items-center justify-content-center fw-bold small" aria-hidden="true" data-comment-avatar></div>
-              <a class="small link-body-emphasis text-decoration-none fw-bold" data-comment-author></a>
-              <time class="small text-dark-gray ms-auto" data-comment-time></time>
+              <a class="type-h2 link-body-emphasis text-decoration-none" data-comment-author></a>
+              <time class="type-meta text-dark-gray ms-auto" data-comment-time></time>
             </div>
-            <p class="mb-0 text-pre-line text-break" data-comment-text></p>
+            <p class="type-p2 mb-0 text-pre-line text-break comment-text" data-comment-text></p>
             <div class="text-end">
               <button type="button" class="btn btn-like d-inline-flex flex-column align-items-center p-0" aria-pressed="false" aria-label="Like comment" data-comment-like>
-                <span class="material-symbols-outlined" aria-hidden="true">favorite</span><span class="small" data-like-count>0</span>
+                <span class="material-symbols-outlined icon-like-md" aria-hidden="true">favorite</span><span class="like-count-sm" data-like-count>0</span>
               </button>
             </div>
           </div>
         </article>
       </template>
-      <div id="comment_list" {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
+      <div id="comment_list" class="comment-scroll" tabindex="0" aria-label="Comments" {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
         <div class="text-center py-5" data-comment-empty>
           <span class="material-symbols-outlined icon-xl text-red d-block mb-3">forum</span>
           <h2 class="h5 fw-bold">No comments yet</h2>

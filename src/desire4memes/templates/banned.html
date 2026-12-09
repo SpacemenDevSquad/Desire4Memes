@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{#
+  Suspended-account page. Nothing renders it yet: the database has no record of bans.
+  Once it does, render this with reason = what the user did.
+#}
+{% block title %}Account suspended | Desire4Memes{% endblock %}
+
+{% block body_class %}bg-sunset{% endblock %}
+{% block main_class %}container-fluid px-3 px-sm-5 py-5{% endblock %}
+
+{% block content %}
+  <div class="info-column-wide ms-lg-2 mt-lg-4">
+    <section class="card card-d4m card-d4m-ink card-edge-md">
+      <div class="card-body info-card-body">
+        <h1 class="type-big mb-4">Your account has been suspended</h1>
+        <p class="type-p2 mb-2">{{ reason }}</p>
+        <p class="type-p2 mb-3">If you believe this report was a mistake or wish to appeal, please contact us</p>
+        <a href="{{ url_for('info.get_contact') }}" class="btn btn-d4m btn-sm">Contact Us</a>
+      </div>
+    </section>
+  </div>
+{% endblock %}

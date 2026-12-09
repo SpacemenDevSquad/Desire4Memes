@@ -2,7 +2,7 @@
 // (list, posting, and liking each one).
 
 import { z } from "zod";
-import { Meme, MemeSchema, renderMemeImage, displayName, showLiked, setUpLikeToggle } from "./meme_card.js";
+import { Meme, MemeSchema, renderMemeImage, displayName, showLiked, setUpLikeToggle, relativeTime } from "./meme_card.js";
 
 function readMeme(): Meme | null {
     const script = document.getElementById("meme_data");
@@ -62,6 +62,9 @@ const ErrorSchema = z.object({ error: z.string() });
 function setUpLikeButton() {
     const button = document.getElementById("like_button");
     if (!(button instanceof HTMLButtonElement)) return;
+    // The page renders the exact count; show it compact ("5.4k") like the rest of the site
+    const count = Number(button.querySelector<HTMLElement>("[data-like-count]")?.dataset.likeCount ?? 0);
+    showLiked(button, button.getAttribute("aria-pressed") === "true", count, "meme");
     setUpLikeToggle(button, `/api/meme/${button.dataset.memeId}/like`, "meme", button.dataset.loginUrl);
 }
 
@@ -86,7 +89,7 @@ function createCommentCard(comment: Comment, loginURL: string | undefined): HTML
     const time = card.querySelector<HTMLTimeElement>("[data-comment-time]")!;
     const posted = new Date(comment.created_at);
     time.dateTime = comment.created_at;
-    time.textContent = posted.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    time.textContent = relativeTime(posted);
     time.title = posted.toLocaleString();
 
     card.querySelector("[data-comment-text]")!.textContent = comment.text;

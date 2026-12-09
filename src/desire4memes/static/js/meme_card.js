@@ -41,8 +41,10 @@ export function showLiked(button, liked, count, label) {
     button.setAttribute("aria-pressed", String(liked));
     button.setAttribute("aria-label", liked ? `Unlike ${label}` : `Like ${label}`);
     const countElement = button.querySelector("[data-like-count]");
-    if (countElement)
-        countElement.textContent = String(count);
+    if (countElement) {
+        countElement.dataset.likeCount = String(count);
+        countElement.textContent = compactCount(count);
+    }
 }
 export function setUpLikeToggle(button, url, label, loginURL) {
     button.addEventListener("click", async () => {
@@ -53,7 +55,7 @@ export function setUpLikeToggle(button, url, label, loginURL) {
         if (button.disabled)
             return;
         const wasLiked = button.getAttribute("aria-pressed") === "true";
-        const oldCount = Number(button.querySelector("[data-like-count]")?.textContent ?? 0);
+        const oldCount = Number(button.querySelector("[data-like-count]")?.dataset.likeCount ?? 0);
         button.disabled = true;
         showLiked(button, !wasLiked, oldCount + (wasLiked ? -1 : 1), label);
         const result = await sendLike(url, !wasLiked);
@@ -146,9 +148,31 @@ function likeButton(meme, loginURL) {
     setUpLikeToggle(button, `/api/meme/${meme.id}/like`, label, loginURL);
     return button;
 }
+const COMPACT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+export function compactCount(value) {
+    return COMPACT.format(value).toLowerCase().replace("m", "M").replace("b", "B");
+}
+export function relativeTime(date, now = new Date()) {
+    const seconds = Math.max(0, (now.getTime() - date.getTime()) / 1000);
+    if (seconds < 60)
+        return "now";
+    const minutes = seconds / 60;
+    if (minutes < 60)
+        return `${Math.floor(minutes)}m`;
+    const hours = minutes / 60;
+    if (hours < 24)
+        return `${Math.floor(hours)}h`;
+    const days = hours / 24;
+    if (days < 7)
+        return `${Math.floor(days)}d`;
+    if (days < 35)
+        return `${Math.floor(days / 7)}w`;
+    const sameYear = date.getFullYear() === now.getFullYear();
+    return date.toLocaleDateString(undefined, sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
+}
 function postedTime(createdAt) {
     const posted = new Date(createdAt);
-    const time = el("time", ["flex-shrink-0"], posted.toLocaleDateString(undefined, { month: "short", day: "numeric" }));
+    const time = el("time", ["flex-shrink-0"], relativeTime(posted));
     time.dateTime = createdAt;
     time.title = posted.toLocaleString();
     return time;
@@ -184,7 +208,7 @@ export async function createMemeCard(meme, imageURL, loginURL) {
     const footer = el("div", ["d-flex", "align-items-end", "gap-3", "px-2", "pb-2"]);
     footer.appendChild(el("p", ["meme-card-caption", "flex-grow-1", "mb-0"], meme.caption ?? ""));
     footer.appendChild(likeButton(meme, loginURL));
-    footer.appendChild(stat("chat", String(meme.comment_count), "comments"));
+    footer.appendChild(stat("chat", compactCount(meme.comment_count), "comments"));
     overlay.appendChild(header);
     overlay.appendChild(footer);
     card.appendChild(overlay);
@@ -199,6 +223,7 @@ export class Masonry {
     cards = [];
     visibleCount;
     constructor(root) {
+        root.classList.add("align-items-start");
         this.columns = Array.from(root.querySelectorAll("[data-masonry-column]"));
         this.visibleCount = this.countVisible();
         window.addEventListener("resize", () => {
@@ -220,11 +245,21 @@ export class Masonry {
         if (visible.length === 0)
             return;
         let shortest = visible[0];
-        for (const column of visible) {
-            if (column.offsetHeight < shortest.offsetHeight)
+        let shortestHeight = Masonry.contentHeight(shortest);
+        for (const column of visible.slice(1)) {
+            const height = Masonry.contentHeight(column);
+            if (height < shortestHeight) {
                 shortest = column;
+                shortestHeight = height;
+            }
         }
         shortest.appendChild(card);
+    }
+    static contentHeight(column) {
+        const last = column.lastElementChild;
+        if (last === null)
+            return 0;
+        return last.getBoundingClientRect().bottom - column.getBoundingClientRect().top;
     }
     add(card) {
         this.cards.push(card);

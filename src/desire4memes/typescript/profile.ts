@@ -3,13 +3,10 @@
 import { z } from "zod";
 import { MemeIndexSchema, Masonry, renderMemeImage, createMemeCard } from "./meme_card.js";
 
-// TODO: no endpoint returns one user's memes yet, so the grid stays empty.
-// Set this once one exists, e.g. (username) => `/api/user/${encodeURIComponent(username)}`.
-const USER_MEMES_URL: ((username: string) => string) | null = null;
+// The user's memes, newest first
+const USER_MEMES_URL = (username: string) => `/api/user/${encodeURIComponent(username)}/memes`;
 
 async function loadMemes(masonry: Masonry, username: string, loginURL: string | undefined) {
-    if (USER_MEMES_URL === null) return;
-
     const response = await fetch(USER_MEMES_URL(username));
     if (!response.ok) { console.error(`HTTP ${response.status} ${response.statusText}`); return; }
 

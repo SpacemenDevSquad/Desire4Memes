@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{# Terms of Service and Privacy Policy share this page; the route passes the title and the body partial #}
+{% block title %}{{ title }} | Desire4Memes{% endblock %}
+
+{% block body_class %}bg-snow{% endblock %}
+{% block main_class %}container-fluid px-3 px-sm-5 py-5{% endblock %}
+
+{% block content %}
+  <article class="card card-d4m card-d4m-ink card-edge-lg legal-card ms-lg-2 mt-lg-4">
+    <div class="legal-scroll" tabindex="0" aria-label="{{ title }}">
+      <div class="legal-text">
+        {% include body %}
+      </div>
+    </div>
+  </article>
+{% endblock %}

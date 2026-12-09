@@ -13,7 +13,9 @@
   </script>
 {% endblock %}
 
-{% block main_class %}container-xl px-4 py-5{% endblock %}
+{% block main_class %}container-xl px-4 py-4{% endblock %}
+{# No footer: the design ends these pages with the feed / editor #}
+{% block footer %}{% endblock %}
 
 {% block content %}
   <div id="create_error" class="alert bg-red text-cream border-0 py-2 small d-flex align-items-center gap-2 d-none" role="alert">
@@ -37,19 +39,19 @@
     <div class="col-lg-4 col-xl-3 offset-xl-1 d-flex flex-column">
 
       <div class="d-flex gap-3 mb-3">
-        <label for="upload_image" class="btn btn-d4m btn-sm flex-fill d-inline-flex align-items-center justify-content-center gap-2" role="button" tabindex="0"
+        <label for="upload_image" class="btn btn-d4m btn-image flex-fill d-inline-flex align-items-center justify-content-center gap-2" role="button" tabindex="0"
                onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }">
           <span class="material-symbols-outlined icon-sm">upload</span>Upload Image
         </label>
         <input type="file" id="upload_image" class="d-none" accept="image/*">
 
         {# TODO: needs a library of template images #}
-        <button type="button" class="btn btn-d4m btn-sm flex-fill d-inline-flex align-items-center justify-content-center gap-2" disabled title="Coming soon">
+        <button type="button" class="btn btn-d4m btn-image flex-fill d-inline-flex align-items-center justify-content-center gap-2" disabled title="Coming soon">
           <span class="material-symbols-outlined icon-sm">image</span>Choose Image
         </button>
       </div>
 
-      <div class="card card-d4m mb-4">
+      <div class="card card-d4m mb-3">
         <div class="list-group list-group-flush list-group-tools py-2" role="toolbar" aria-label="Editing tools">
           <button type="button" class="list-group-item list-group-item-action" data-tool="select">
             <span class="material-symbols-outlined icon-lg">ads_click</span>Select
@@ -63,18 +65,25 @@
           <button type="button" class="list-group-item list-group-item-action" data-tool="erase">
             <span class="material-symbols-outlined icon-lg">ink_eraser_off</span>Erase
           </button>
-        </div>
-      </div>
-
-      {# TODO: stickers need a sticker library; filters come later #}
-      <div class="card card-d4m mb-4">
-        <div class="list-group list-group-flush list-group-tools py-2">
+          {# TODO: stickers need a sticker library; filters come later #}
           <button type="button" class="list-group-item list-group-item-action" disabled title="Coming soon">
-            <span class="material-symbols-outlined icon-lg">add_reaction</span>Add Stickers
+            <span class="material-symbols-outlined icon-lg">sticker</span>Add Stickers
           </button>
           <button type="button" class="list-group-item list-group-item-action" disabled title="Coming soon">
             <span class="material-symbols-outlined icon-lg">filter_frames</span>Apply Filters
           </button>
+        </div>
+      </div>
+
+      {# Customization for the active tool. Only Annotate has options, so
+         create_meme.ts shows this card only while Annotate is active. #}
+      <div class="card card-d4m card-edge-sm mb-3 tool-options d-none" data-tool-options="annotate">
+        <div class="card-body px-4 pt-4 pb-3">
+          <label for="brush_color" class="type-p1 d-block mb-2">Pen Color</label>
+          <div class="color-pill ms-2">
+            <input type="color" id="brush_color" class="color-swatch" value="#EC0B0B">
+            <span class="type-p2" data-color-value aria-hidden="true">#EC0B0B</span>
+          </div>
         </div>
       </div>
 

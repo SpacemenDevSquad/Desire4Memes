@@ -13,7 +13,7 @@ const MEME_WIDTH = 1200;                       // width of every saved meme, in 
 const DEFAULT_SIZE = { width: MEME_WIDTH, height: MEME_WIDTH };
 
 // Annotate brush and meme text styling
-const BRUSH = { color: "#FF004D", width: 6 };
+const BRUSH = { color: "#EC0B0B", width: 6 };
 const TEXT_STYLE = {
     fontFamily: "Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif",
     fill: "#FFFFFF",
@@ -130,6 +130,11 @@ function setTool(next: Tool) {
         const active = button.dataset.tool === tool;
         button.classList.toggle("active", active);
         button.setAttribute("aria-pressed", String(active));
+    });
+
+    // The customization card appears only for a tool that has options (Annotate)
+    document.querySelectorAll<HTMLElement>("[data-tool-options]").forEach(panel => {
+        panel.classList.toggle("d-none", panel.dataset.toolOptions !== tool);
     });
 }
 
@@ -259,6 +264,17 @@ document.addEventListener("DOMContentLoaded", () => {
         if (file) setBackground(file);
         upload_input.value = "";
     });
+
+    // Annotate colour: changes the brush for the next stroke
+    const color_input = document.getElementById("brush_color");
+    const color_value = document.querySelector<HTMLElement>("[data-color-value]");
+    if (color_input instanceof HTMLInputElement) {
+        color_input.value = BRUSH.color;
+        color_input.addEventListener("input", () => {
+            brush.color = color_input.value;
+            if (color_value) color_value.textContent = color_input.value.toUpperCase();
+        });
+    }
 
     // Tool buttons
     document.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach(button => {

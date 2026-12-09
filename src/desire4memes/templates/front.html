@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Desire4Memes{% endblock %}
+
+{% block head %}
+  {# Import map tells the browser where to find bare module specifiers #}
+  <script type="importmap">
+    {
+      "imports": {
+        "zod": "https://cdn.jsdelivr.net/npm/zod@4.6.7/+esm",
+        "fabric": "https://cdn.jsdelivr.net/npm/fabric@7.4.0/dist/index.min.mjs"
+      }
+    }
+  </script>
+{% endblock %}
+
+{% block body_class %}front-page{% endblock %}
+{% block main_class %}container-fluid d-flex flex-column align-items-center justify-content-center px-3 py-5{% endblock %}
+
+{% block content %}
+  {# Background: three rows of the most recent memes, scrolling in opposite directions (front_page.ts) #}
+  <div id="front_stage" class="front-stage" aria-hidden="true">
+    <div class="front-row"><div class="front-track"></div></div>
+    <div class="front-row front-row-reverse"><div class="front-track"></div></div>
+    <div class="front-row"><div class="front-track"></div></div>
+  </div>
+  <div class="front-scrim" aria-hidden="true"></div>
+
+  <div class="front-content d-flex flex-column align-items-center w-100">
+    <h1 class="front-logo text-center mb-4">Desire4Memes</h1>
+
+    <div class="card card-d4m card-d4m-ink card-edge-md front-card w-100">
+      <div class="card-body text-center px-4 py-5">
+        <p class="type-p1 mb-4">
+          A community-lead<br>
+          meme board by GCC students,<br>
+          for GCC students
+        </p>
+        <a href="{{ url_for('core.get_home') }}" class="btn btn-d4m btn-lg w-100">Check out some memes!</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="{{ url_for('static', filename='js/front_page.js') }}"></script>
+{% endblock %}

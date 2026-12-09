@@ -17,8 +17,10 @@
   --pink:        #FF77A8;
   --peach:       #FFCCAA;
 
-  /* Fonts (loaded from Google Fonts in base.html) */
+  /* Fonts (loaded from Google Fonts in base.html)
+     B612: body text and headings; B612 Mono: buttons, tabs and counts; Jersey 10: the logo */
   --font-display: "Jersey 10", system-ui, sans-serif;
+  --font-body:    "B612", system-ui, sans-serif;
   --font-mono:    "B612 Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -29,7 +31,7 @@
    --------------------------------------------------------------- */
 :root,
 [data-bs-theme="light"] {
-  --bs-body-font-family: var(--font-mono);
+  --bs-body-font-family: var(--font-body);
   --bs-body-bg: var(--light);
   --bs-body-bg-rgb: 255, 241, 232;
   --bs-body-color: var(--dark);
@@ -59,6 +61,17 @@
 }
 
 .font-display { font-family: var(--font-display); }
+.font-body    { font-family: var(--font-body); }
+.font-mono    { font-family: var(--font-mono); }
+
+/* Type scale from the Figma "Typography" frame (B612, line height 100%) */
+.type-big  { font-size: 3rem;      font-weight: 700; line-height: 1.1; }  /* Big Type: 48 bold */
+.type-h1   { font-size: 2.25rem;   font-weight: 700; line-height: 1.1; }  /* H1: 36 bold */
+.type-h3   { font-size: 1.5rem;    font-weight: 700; line-height: 1.15; } /* H3: 24 bold */
+.type-h2   { font-size: 0.6875rem; font-weight: 700; }                    /* H2: 11 bold */
+.type-p1   { font-size: 1.25rem; }                                        /* P1: 20 */
+.type-p2   { font-size: 1rem; }                                           /* P2: 16 */
+.type-meta { font-size: 0.875rem; }                                       /* Meta: 14 */
 .font-mono    { font-family: var(--font-mono); }
 
 /* Background colors

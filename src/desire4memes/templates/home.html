@@ -15,6 +15,8 @@
 {% endblock %}
 
 {% block main_class %}container-xl px-4 py-5{% endblock %}
+{# No footer: the design ends these pages with the feed / editor #}
+{% block footer %}{% endblock %}
 
 {% block content %}
   {# Toolbar: feed tabs + search #}
@@ -35,11 +37,11 @@
     <div class="col-12 col-md-7 col-lg-6 offset-lg-2">
       <form id="feed_search" role="search">
         <label for="feed_search_input" class="visually-hidden">Search</label>
-        <div class="input-group input-group-underline">
+        <div class="input-group input-group-underline input-group-search">
           <span class="input-group-text" aria-hidden="true">
-            <span class="material-symbols-outlined icon-lg">search</span>
+            <span class="material-symbols-outlined icon-search">search</span>
           </span>
-          <input type="search" id="feed_search_input" class="form-control fs-4" placeholder="Search" autocomplete="off">
+          <input type="search" id="feed_search_input" class="form-control" placeholder="Search" autocomplete="off">
         </div>
       </form>
     </div>
@@ -47,7 +49,7 @@
 
   {# Masonry grid: home.ts places each card in the shortest visible column #}
   {# Logged out: clicking a heart goes to the login page (data-login-url) #}
-  <div id="meme_feed" class="row g-3" {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
+  <div id="meme_feed" class="row g-3 align-items-start" {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
     <div class="col-12 col-sm-6 col-lg-3 d-flex flex-column gap-3" data-masonry-column></div>
     <div class="col-sm-6 col-lg-3 d-none d-sm-flex flex-column gap-3" data-masonry-column></div>
     <div class="col-lg-3 d-none d-lg-flex flex-column gap-3" data-masonry-column></div>

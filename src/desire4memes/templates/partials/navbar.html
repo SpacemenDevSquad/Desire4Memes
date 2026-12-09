@@ -9,10 +9,10 @@
   <div class="container-fluid px-4">
     <a class="navbar-brand font-display" href="{{ url_for('core.get_home') }}">{{ brand }}</a>
 
-    <ul class="navbar-nav flex-row align-items-center gap-4 ms-auto">
+    <ul class="navbar-nav flex-row align-items-center gap-3 ms-auto">
       {% if user %}
         <li class="nav-item">
-          <a class="nav-link d-flex align-items-center gap-2" href="{{ url_for('core.get_create_meme') }}">
+          <a class="nav-link nav-link-create d-flex align-items-center gap-1" href="{{ url_for('core.get_create_meme') }}">
             <span class="material-symbols-outlined" aria-hidden="true">add_box</span>
             <span>Create Meme</span>
           </a>
@@ -28,7 +28,7 @@
         </li>
       {% elif show_sign_in %}
         <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('auth.get_login_form') }}">Sign In</a>
+          <a class="nav-link nav-link-sign-in" href="{{ url_for('auth.get_login_form') }}">Sign in</a>
         </li>
       {% endif %}
     </ul>

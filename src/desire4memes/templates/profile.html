@@ -15,6 +15,8 @@
 {% endblock %}
 
 {% block main_class %}container-xl px-4 py-5{% endblock %}
+{# No footer: the design ends these pages with the feed / editor #}
+{% block footer %}{% endblock %}
 
 {% block content %}
   {# Email is the username: show the part before the "@" #}
@@ -30,13 +32,14 @@
         {{ name[:1] | upper }}
       </div>
 
-      <h1 class="display-6 fw-bold mb-0 text-break">{{ name }}</h1>
-      <p class="fs-5 mb-2"><span data-follower-count>{{ follower_count }}</span> <span data-follower-label>Follower{{ "" if follower_count == 1 else "s" }}</span></p>
+      <h1 class="type-h1 mb-2 text-break">{{ name }}</h1>
+      <p class="type-p2 mb-3"><span data-follower-count>{{ follower_count }}</span> <span data-follower-label>Follower{{ "" if follower_count == 1 else "s" }}</span></p>
 
       {% if is_own_profile %}
-        <a href="{{ url_for('auth.get_logout') }}" class="btn btn-d4m btn-sm mb-3 d-inline-flex align-items-center gap-1">
-          <span class="material-symbols-outlined icon-sm" aria-hidden="true">logout</span>Log Out
-        </a>
+        <div class="d-flex flex-wrap gap-3 mb-2">
+          <a href="{{ url_for('core.get_settings') }}" class="btn btn-d4m btn-sm">Settings</a>
+          <a href="{{ url_for('auth.get_logout') }}" class="btn btn-d4m btn-sm">Logout</a>
+        </div>
       {% endif %}
 
       {% if user and not is_own_profile %}
@@ -44,15 +47,15 @@
                 aria-pressed="{{ 'true' if following else 'false' }}">{{ "Following" if following else "Follow +" }}</button>
       {% endif %}
 
-      {# TODO: bios #}
-      <div class="card card-d4m mt-2">
-        <div class="card-body px-4 py-3 fs-5 text-pre-line">This user hasn't written a bio yet.</div>
+      {# TODO: bios (no column for them yet) #}
+      <div class="card card-d4m card-edge-md profile-bio mt-2">
+        <div class="card-body type-p1 text-pre-line">This user hasn't written a bio yet.</div>
       </div>
     </div>
 
     {# Right: the user's memes (masonry, 3 columns) #}
     <div class="col-md-8 col-lg-9">
-      <div id="profile_feed" class="row g-3 g-xl-4" data-username="{{ profile.username }}" {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
+      <div id="profile_feed" class="row g-3 g-xl-4 align-items-start" data-username="{{ profile.username }}" {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
         <div class="col-12 col-lg-6 col-xl-4 d-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
         <div class="col-lg-6 col-xl-4 d-none d-lg-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
         <div class="col-xl-4 d-none d-xl-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>

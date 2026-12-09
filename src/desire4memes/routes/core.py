@@ -1,4 +1,4 @@
-from flask import render_template, redirect, url_for, Blueprint, abort
+from flask import render_template, Blueprint, abort
 from flask_login import login_required, current_user
 
 from desire4memes.routes import is_logged_in
@@ -10,7 +10,8 @@ core_bp = Blueprint("core", __name__)
 
 @core_bp.get("/")
 def get_index():
-    return redirect(url_for("core.get_home"))
+    # Front page for everyone: welcome card over rows of recent memes (front_page.ts loads them)
+    return render_template("front.html", user = (None if not is_logged_in() else current_user))
 
 @core_bp.get("/home")
 @core_bp.get("/home/latest")
@@ -46,6 +47,12 @@ def get_user_profile(username: str):
         follower_count = get_follower_count(profile.username),
         following = is_logged_in() and is_following(current_user.username, profile.username),
     )
+
+@core_bp.get("/settings")
+@login_required
+def get_settings():
+    # Visual only for now: changing email/password, 2FA and notifications aren't wired up
+    return render_template("settings.html", user = current_user)
 
 @core_bp.get("/create")
 @login_required

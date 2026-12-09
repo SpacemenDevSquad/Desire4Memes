@@ -1,9 +1,7 @@
 import { z } from "zod";
 import { MemeIndexSchema, Masonry, renderMemeImage, createMemeCard } from "./meme_card.js";
-const USER_MEMES_URL = null;
+const USER_MEMES_URL = (username) => `/api/user/${encodeURIComponent(username)}/memes`;
 async function loadMemes(masonry, username, loginURL) {
-    if (USER_MEMES_URL === null)
-        return;
     const response = await fetch(USER_MEMES_URL(username));
     if (!response.ok) {
         console.error(`HTTP ${response.status} ${response.statusText}`);

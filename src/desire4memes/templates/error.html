@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}{{ code }} {{ name }} | Desire4Memes{% endblock %}
+
+{% block body_class %}bg-sunset{% endblock %}
+{% block main_class %}container-fluid px-3 px-sm-5 py-5{% endblock %}
+
+{% block content %}
+  <div class="info-column ms-lg-2 mt-lg-4">
+    <section class="card card-d4m card-d4m-ink card-edge-md">
+      <div class="card-body info-card-body">
+        <h1 class="type-big mb-4">{{ code }}</h1>
+        <p class="type-p2 mb-4">{{ message }}</p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('info.get_contact') }}" class="btn btn-d4m btn-sm">Contact Us</a>
+          <a href="{{ url_for('core.get_home') }}" class="btn btn-d4m btn-sm">Back to home</a>
+        </div>
+      </div>
+    </section>
+  </div>
+{% endblock %}

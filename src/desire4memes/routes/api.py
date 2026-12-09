@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, as_utc
 from desire4memes.extensions import db
 from desire4memes.queries import (
-    get_recent_memes, get_oldest_memes, get_user, get_user_memes,
+    get_recent_memes, get_oldest_memes, get_recent_memes_with_start, get_user, get_user_memes,
     set_meme_like, set_comment_like, liked_meme_ids, liked_comment_ids,
     get_meme_comments, add_comment,
     set_follow, is_following, get_follower_count,

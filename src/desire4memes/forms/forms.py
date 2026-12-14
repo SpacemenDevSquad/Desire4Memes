@@ -42,6 +42,10 @@ class SignUpForm(FlaskForm):
     ])
     submit = SubmitField("Sign Up")
 
+class ResendVerificationForm(FlaskForm):
+    """No fields: only carries the CSRF token for the "Resend email" button."""
+    submit = SubmitField("Resend email")
+
 class LoginForm(FlaskForm):
     username = StringField("Email", validators = [DataRequired("Please enter your email.")])
     password = PasswordField("Password", validators = [DataRequired("Please enter your password.")])

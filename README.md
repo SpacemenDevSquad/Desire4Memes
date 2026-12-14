@@ -7,11 +7,13 @@ COMP 422 final project: a Flask site for making, sharing, liking and commenting 
 Requires Docker with Compose (Docker Desktop, or Docker Engine with the compose plugin).
 
 ```bash
-cp .env.example .env      # then fill in MAIL_USERNAME and MAIL_PASSWORD (required)
+cp .env.example .env      # then fill in MAIL_USERNAME and MAIL_PASSWORD, or set MAIL_VERIFICATION=false
 docker compose up -d --build
 ```
 
-> **Required:** `MAIL_USERNAME` and `MAIL_PASSWORD` must be set in `.env`. Without them, every `docker compose` command stops with an error naming the missing setting.
+> **Required:** `MAIL_USERNAME` and `MAIL_PASSWORD` must be set in `.env`, unless `MAIL_VERIFICATION=false`. Without them the app stops at startup, and `docker compose logs` shows which setting is missing.
+>
+> **No email account, or a network that blocks outgoing mail?** Set `MAIL_VERIFICATION=false` and the site runs without email verification.
 
 The site is then at <http://localhost:8000> (or the `HOST_PORT` you chose).
 
@@ -27,7 +29,13 @@ docker compose up -d --build  # rebuild after code changes
 
 `docker-compose.yml` reads these from a `.env` file in the project root. `.env.example` lists them all with explanations.
 
-**Required.** These have no default. Compose won't run until both are set, and the app won't start without them.
+**Email verification.**
+
+| Setting | Default | What it does |
+|---|---|---|
+| `MAIL_VERIFICATION` | `true` | `true`: new accounts must open a link sent by email before they can post, like, comment or follow. `false`: no email is sent, every account counts as verified, and the two settings below aren't needed. Use `false` on networks that block outgoing mail (port 587), or to run without an email account. Turning it back on asks accounts that never verified to do so. |
+
+**Required while `MAIL_VERIFICATION` is `true`.** These have no default, and the app won't start without them.
 
 | Setting | What it does |
 |---|---|
@@ -41,6 +49,7 @@ docker compose up -d --build  # rebuild after code changes
 | `HOST_PORT` | `8000` | Port on the host machine that serves the site. The container always listens on 8000 internally; this maps `HOST_PORT` to it. |
 | `SECRET_KEY` | *(empty)* | Signs login sessions. When empty, a key is generated on first start and saved in the data volume, so it stays the same across restarts. Set it yourself to manage the key outside Docker. Changing it logs everyone out. |
 | `SESSION_COOKIE_SECURE` | `false` | Set to `true` when the site is served over HTTPS (for example behind a reverse proxy), so browsers only send login cookies over HTTPS. Leave `false` for plain `http://`, or logging in won't work. |
+| `PROXY_COUNT` | `0` | Number of reverse proxies in front of the site. When above 0, the app trusts that many layers of `X-Forwarded-For/-Proto/-Host/-Port/-Prefix` headers (Werkzeug's `ProxyFix`), so links in verification emails use the public address and `https://`. Keep `0` when the container is reached directly, or anyone could fake those headers. |
 | `WEB_CONCURRENCY` | `2` | Number of gunicorn worker processes handling requests. |
 | `PYTHON_VERSION` | `3.15` | Python version of the image (`python:<version>-slim`). Only takes effect on the next `--build`. |
 
@@ -53,7 +62,7 @@ docker compose up -d --build  # rebuild after code changes
 | `container_name` | `desire4memes` | Fixed container name, for `docker logs desire4memes` etc. |
 | `restart` | `unless-stopped` | Restarts the container after a crash or reboot, unless you stopped it yourself. |
 | `ports` | `${HOST_PORT}:8000` | Publishes the site on the host. |
-| `environment` | `MAIL_USERNAME`, `MAIL_PASSWORD`, `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `WEB_CONCURRENCY` | Passes the settings above into the container. The two `MAIL_*` settings use `${...:?message}`, so Compose stops with that message when either is missing or empty. |
+| `environment` | `MAIL_VERIFICATION`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `PROXY_COUNT`, `WEB_CONCURRENCY` | Passes the settings above into the container. |
 | `volumes` | `desire4memes-data:/data` | Named volume holding everything that must survive rebuilds (see below). |
 
 ### Data and backups
@@ -100,6 +109,12 @@ cd src && flask --app desire4memes.wsgi run --debug
 ```bash
 MAIL_USERNAME=you@gmail.com
 MAIL_PASSWORD=your-app-password
+```
+
+**Or run without email verification** (no email account needed, works on networks that block outgoing mail):
+
+```bash
+MAIL_VERIFICATION=false
 ```
 
 Environment variables with the same names take priority over `.appenv`.

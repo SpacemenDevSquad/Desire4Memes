@@ -12,6 +12,16 @@ def create_app(config: Any = None):
     
     app.config.from_object(config)
 
+    # Behind a reverse proxy (PROXY_COUNT > 0), trust its X-Forwarded-* headers so request.host,
+    # https:// and the client address are the real ones; url_for(_external = True) then builds
+    # correct links in emails. Left off by default: without a proxy, anyone could set these
+    # headers and make verification emails link to their own site.
+    proxy_count: int = app.config.get("PROXY_COUNT", 0)
+    if proxy_count > 0:
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for = proxy_count, x_proto = proxy_count,
+                                x_host = proxy_count, x_port = proxy_count, x_prefix = proxy_count)
+
     # Setup db
     from desire4memes.extensions import db, InitializeDatabase
     InitializeDatabase(db, app)

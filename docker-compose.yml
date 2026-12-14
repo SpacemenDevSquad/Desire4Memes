@@ -1,6 +1,6 @@
 # Desire4Memes: one Flask container (gunicorn) with its SQLite database in a named volume.
 # Settings come from a .env file next to this one: copy .env.example to .env and edit it.
-# REQUIRED: MAIL_USERNAME and MAIL_PASSWORD. Compose refuses to run without them.
+# REQUIRED: MAIL_USERNAME and MAIL_PASSWORD, unless MAIL_VERIFICATION=false. The app refuses to start without them.
 # See the "Running with Docker" section of README.md for what each setting does.
 
 services:
@@ -15,12 +15,15 @@ services:
     ports:
       - "${HOST_PORT:-8000}:8000"
     environment:
-      # REQUIRED: the email account the site sends mail from, and its password
-      MAIL_USERNAME: ${MAIL_USERNAME:?MAIL_USERNAME is required. Set it in .env (see .env.example)}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:?MAIL_PASSWORD is required. Set it in .env (see .env.example)}
+      # false: no verification emails, every account counts as verified, MAIL_* not needed
+      MAIL_VERIFICATION: ${MAIL_VERIFICATION:-true}
+      # REQUIRED while MAIL_VERIFICATION is true: the account the site sends mail from, and its password
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       # Empty: a key is generated on first start and saved in the data volume (/data/.appenv)
       SECRET_KEY: ${SECRET_KEY:-}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      PROXY_COUNT: ${PROXY_COUNT:-0}
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
     volumes:
       # data.db, pepper.bin and .appenv

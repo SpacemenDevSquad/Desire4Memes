@@ -6,6 +6,7 @@
   Variables:
     user     the signed-in user (also used by the navbar); omit when signed out
     invalid  true when a verification link was forged or has expired
+    verified true once a link has been used successfully
     sent     true right after a new email was sent
     email    address the email went to (defaults to user.username)
     form     optional FlaskForm, for the CSRF token on the resend button
@@ -24,7 +25,16 @@
       <div class="card card-d4m card-d4m-ink">
         <div class="card-body p-4 p-sm-5">
 
-          {% if invalid %}
+          {% if verified %}
+            <h1 class="type-h1 mb-4">Email verified</h1>
+            <span class="material-symbols-outlined icon-xl text-red d-block mb-3" aria-hidden="true">mark_email_read</span>
+            <p class="type-p2 mb-0">Thanks! You can now post, like and comment on memes.</p>
+            {% if user %}
+              <a class="btn btn-d4m btn-lg w-100 mt-5" href="{{ url_for('core.get_home') }}">Check out some memes!</a>
+            {% else %}
+              <a class="btn btn-d4m btn-lg w-100 mt-5" href="{{ url_for('auth.get_login_form') }}">Sign In</a>
+            {% endif %}
+          {% elif invalid %}
             <h1 class="type-h1 mb-4">Link expired</h1>
             <p class="type-p2 mb-0">This verification link is invalid or has expired. Links work for 24 hours.</p>
           {% else %}
@@ -37,6 +47,7 @@
             </p>
           {% endif %}
 
+          {% if not verified %}
           <div class="mt-4">{{ flash_messages() }}</div>
 
           {% if sent %}
@@ -64,6 +75,7 @@
             <p class="text-red text-center small mt-2 mb-0">
               Sign in to get a new verification link.
             </p>
+          {% endif %}
           {% endif %}
 
         </div>

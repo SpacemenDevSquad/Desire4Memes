@@ -1,4 +1,4 @@
-from flask import render_template, Blueprint, abort
+from flask import render_template, Blueprint, abort, current_app
 from flask_login import login_required, current_user
 
 from desire4memes.authentication.mailing import verified_required
@@ -62,7 +62,8 @@ def get_settings():
 @verified_required
 def get_create_meme():
     return render_template("create_meme.html", user = current_user,
-                           title_max_length = MEME_TITLE_MAX_LENGTH, caption_max_length = MEME_CAPTION_MAX_LENGTH)
+                           title_max_length = MEME_TITLE_MAX_LENGTH, caption_max_length = MEME_CAPTION_MAX_LENGTH,
+                           templates_enabled = bool(current_app.config.get("IMGFLIP_API")))
 
 @core_bp.get("/edit/<int:meme_id>")
 @login_required
@@ -80,4 +81,5 @@ def get_edit_meme(meme_id: int):
         edit_meme_json = { "id": meme.id, "fabric": meme.fabric },
         title_max_length = MEME_TITLE_MAX_LENGTH,
         caption_max_length = MEME_CAPTION_MAX_LENGTH,
+        templates_enabled = bool(current_app.config.get("IMGFLIP_API")),
     )

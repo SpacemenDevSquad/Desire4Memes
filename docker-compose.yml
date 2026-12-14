@@ -24,6 +24,8 @@ services:
       SECRET_KEY: ${SECRET_KEY:-}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       PROXY_COUNT: ${PROXY_COUNT:-0}
+      # Optional: Imgflip API key; enables "Choose Image" (meme templates) on the editor
+      IMGFLIP_API: ${IMGFLIP_API:-}
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
     volumes:
       # data.db, pepper.bin and .appenv

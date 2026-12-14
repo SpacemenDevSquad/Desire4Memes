@@ -109,6 +109,9 @@ def get_config() -> type:
     # Number of reverse proxies in front of the app (0 = none, the site is reached directly)
     proxy_count: int = _env_int("PROXY_COUNT", 0)
 
+    # Optional Imgflip API key: enables "Choose Image" (meme templates) on the editor
+    imgflip_api: str | None = (_setting("IMGFLIP_API", appenv_path) or "").strip() or None
+
     class Config:
         SECRET_KEY: str = secret_key
         SQLALCHEMY_DATABASE_URI: str = f"sqlite:///{db_file}"
@@ -127,5 +130,6 @@ def get_config() -> type:
         MAIL_DEFAULT_SENDER: tuple[str, str | None] = ("Desire4Memes", mail_username)
 
         PROXY_COUNT: int = proxy_count
+        IMGFLIP_API: str | None = imgflip_api
 
     return Config

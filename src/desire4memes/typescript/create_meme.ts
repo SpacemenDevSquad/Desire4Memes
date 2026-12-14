@@ -1,4 +1,5 @@
 import { Canvas, FabricImage, FabricObject, PencilBrush, Textbox, TPointerEventInfo, TPointerEvent } from "fabric";
+import { z } from "zod";
 import { Meme, toFabricObject, memeSize } from "./meme_card.js";
 
 // ---------------------------------------------------------------
@@ -83,23 +84,191 @@ function toDataURL(image: HTMLImageElement): { url: string, width: number, heigh
     return { url: scratch.toDataURL("image/jpeg", 0.9), width, height };
 }
 
+// A template picked from Imgflip. Its image server allows cross-origin use, so with
+// crossOrigin set the canvas stays exportable (toDataURL works).
+function readRemoteImage(url: string): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error(`Could not load ${url}`));
+        image.src = url;
+    });
+}
+
 async function setBackground(file: File) {
     try {
-        const { url, width, height } = toDataURL(await readImage(file));
-        const background = await FabricImage.fromURL(url);
-        background.set({ originX: "left", originY: "top", left: 0, top: 0, selectable: false, evented: false });
-
-        setLogicalSize(width, height);
-        canvas.backgroundImage = background;
-        canvas.requestRenderAll();
-
-        hasBackground = true;
-        document.getElementById("canvas_hint")?.classList.add("d-none");
-        updatePostButton();
+        await setBackgroundImage(await readImage(file));
     } catch (error) {
         console.error("Error loading uploaded image:", error);
         showError("That image couldn't be loaded. Try a PNG, JPEG, GIF or WebP file.");
     }
+}
+
+async function setBackgroundImage(source: HTMLImageElement) {
+    const { url, width, height } = toDataURL(source);
+    const background = await FabricImage.fromURL(url);
+    background.set({ originX: "left", originY: "top", left: 0, top: 0, selectable: false, evented: false });
+
+    setLogicalSize(width, height);
+    canvas.backgroundImage = background;
+    canvas.requestRenderAll();
+
+    hasBackground = true;
+    document.getElementById("canvas_hint")?.classList.add("d-none");
+    document.getElementById("create_error")?.classList.add("d-none");
+    updatePostButton();
+}
+
+// ---------------------------------------------------------------
+// Choose Image: meme templates from Imgflip (through /api/templates)
+// ---------------------------------------------------------------
+
+const TemplateSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    url: z.string(),
+    width: z.number(),
+    height: z.number()
+});
+type Template = z.infer<typeof TemplateSchema>;
+const TemplateListSchema = z.object({ data: z.array(TemplateSchema) });
+const ErrorSchema = z.object({ error: z.string() });
+
+// A template in the dialog: the image at its own aspect ratio, name below
+function templateTile(template: Template): HTMLButtonElement {
+    // data-bs-dismiss closes the dialog on click; the template then loads onto the canvas
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "template-tile";
+    button.dataset.bsDismiss = "modal";
+
+    // width/height let the browser reserve the right space before the image loads
+    const image = document.createElement("img");
+    image.className = "template-tile-image";
+    image.src = template.url;
+    image.alt = "";
+    image.loading = "lazy";
+    image.width = template.width;
+    image.height = template.height;
+
+    const name = document.createElement("span");
+    name.className = "template-tile-name";
+    name.textContent = template.name;
+
+    button.append(image, name);
+    button.addEventListener("click", async () => {
+        try {
+            await setBackgroundImage(await readRemoteImage(template.url));
+        } catch (error) {
+            console.error("Error loading template:", error);
+            showError(`The "${template.name}" template couldn't be loaded. Try another one.`);
+        }
+    });
+    return button;
+}
+
+// ---------------------------------------------------------------
+// Mosaic layout for the dialog: equal-width columns, each tile as tall as its
+// aspect ratio needs. Each tile goes into the shortest column (ties go left),
+// so the first row fills left to right. Heights come from the templates'
+// width/height, not the page, because the dialog is hidden while it loads.
+// ---------------------------------------------------------------
+
+type TemplateTile = { template: Template, element: HTMLButtonElement };
+
+// [minimum window width, columns], widest first (Bootstrap's lg and sm breakpoints)
+const MOSAIC_COLUMNS: [number, number][] = [[992, 4], [576, 3], [0, 2]];
+// Space for the name under each image, as a fraction of the column width
+const NAME_ALLOWANCE = 0.2;
+
+function mosaicColumnCount(): number {
+    return MOSAIC_COLUMNS.find(([minWidth]) => window.innerWidth >= minWidth)?.[1] ?? 2;
+}
+
+function layOutMosaic(grid: HTMLElement, tiles: TemplateTile[]) {
+    const count = mosaicColumnCount();
+    const columns = Array.from({ length: count }, () => {
+        const column = document.createElement("div");
+        column.className = "template-mosaic-column";
+        return column;
+    });
+    const heights: number[] = new Array(count).fill(0);
+
+    for (const tile of tiles) {
+        let shortest = 0;
+        for (let i = 1; i < count; i++) if (heights[i] < heights[shortest]) shortest = i;
+        columns[shortest].appendChild(tile.element);
+        heights[shortest] += tile.template.height / tile.template.width + NAME_ALLOWANCE;
+    }
+
+    grid.style.setProperty("--mosaic-columns", String(count));
+    grid.replaceChildren(...columns);
+}
+
+function setUpTemplateDialog() {
+    const dialog = document.getElementById("template_dialog");
+    const grid = document.getElementById("template_grid");
+    const status = dialog?.querySelector<HTMLElement>("[data-template-status]");
+    const search = document.getElementById("template_search");
+    if (!dialog || !grid || !status || !(search instanceof HTMLInputElement)) return;   // no IMGFLIP_API
+
+    let tiles: TemplateTile[] = [];
+    let shown: TemplateTile[] = [];
+
+    const showStatus = (message: string | null) => {
+        status.classList.toggle("d-none", message === null);
+        if (message !== null) status.textContent = message;
+    };
+
+    // Lay out the tiles matching the search box
+    const update = () => {
+        const query = search.value.trim().toLowerCase();
+        shown = tiles.filter(tile => tile.template.name.toLowerCase().includes(query));
+        layOutMosaic(grid, shown);
+        if (tiles.length > 0) showStatus(shown.length === 0 ? "No templates match your search." : null);
+    };
+
+    let loaded = false;
+    const load = async () => {
+        if (loaded) return;
+        loaded = true;
+        try {
+            const response = await fetch("/api/templates");
+            const body: unknown = await response.json().catch(() => null);
+            if (!response.ok) {
+                const error = ErrorSchema.safeParse(body);
+                throw new Error(error.success ? error.data.error : `HTTP ${response.status}`);
+            }
+            const result = TemplateListSchema.safeParse(body);
+            if (!result.success) throw new Error("Unexpected template list: " + result.error);
+
+            tiles = result.data.data
+                .filter(template => template.width > 0 && template.height > 0)
+                .map(template => ({ template, element: templateTile(template) }));
+            if (tiles.length === 0) { showStatus("No templates are available right now."); return; }
+            update();
+        } catch (error) {
+            console.error("Error loading templates:", error);
+            loaded = false;   // try again next time the dialog opens
+            showStatus(error instanceof Error && !error.message.startsWith("HTTP") && !error.message.startsWith("Unexpected")
+                ? error.message : "Meme templates couldn't be loaded. Please try again later.");
+        }
+    };
+
+    // Load when first opened, not with the page
+    dialog.addEventListener("show.bs.modal", load);
+    dialog.addEventListener("shown.bs.modal", () => search.focus());
+    search.addEventListener("input", update);
+
+    // Re-lay out when the window crosses a breakpoint (the column count changes)
+    let columnCount = mosaicColumnCount();
+    window.addEventListener("resize", () => {
+        const count = mosaicColumnCount();
+        if (count === columnCount) return;
+        columnCount = count;
+        if (shown.length > 0) layOutMosaic(grid, shown);
+    });
 }
 
 // ---------------------------------------------------------------
@@ -352,6 +521,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         deleteActiveObjects();
     });
+
+    // Choose Image (only when the server has an Imgflip key)
+    setUpTemplateDialog();
 
     // Post dialog
     const post_form = document.getElementById("post_form");

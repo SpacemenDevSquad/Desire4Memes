@@ -56,10 +56,20 @@
         </label>
         <input type="file" id="upload_image" class="d-none" accept="image/*">
 
-        {# TODO: needs a library of template images #}
-        <button type="button" class="btn btn-d4m btn-image flex-fill d-inline-flex align-items-center justify-content-center gap-2" disabled title="Coming soon">
-          <span class="material-symbols-outlined icon-sm">image</span>Choose Image
-        </button>
+        {# Meme templates from Imgflip; only when IMGFLIP_API is set #}
+        {% if templates_enabled %}
+          <button type="button" id="choose_image" class="btn btn-d4m btn-image flex-fill d-inline-flex align-items-center justify-content-center gap-2"
+                  data-bs-toggle="modal" data-bs-target="#template_dialog">
+            <span class="material-symbols-outlined icon-sm">image</span>Choose Image
+          </button>
+        {% else %}
+          {# A disabled button gets no hover events, so the explanation sits on a wrapper #}
+          <span class="d-flex flex-fill" tabindex="0" title="Meme templates aren't set up on this server">
+            <button type="button" class="btn btn-d4m btn-image flex-fill d-inline-flex align-items-center justify-content-center gap-2" disabled>
+              <span class="material-symbols-outlined icon-sm">image</span>Choose Image
+            </button>
+          </span>
+        {% endif %}
       </div>
 
       <div class="card card-d4m mb-3">
@@ -76,10 +86,7 @@
           <button type="button" class="list-group-item list-group-item-action" data-tool="erase">
             <span class="material-symbols-outlined icon-lg">ink_eraser_off</span>Erase
           </button>
-          {# TODO: stickers need a sticker library; filters come later #}
-          <button type="button" class="list-group-item list-group-item-action" disabled title="Coming soon">
-            <span class="material-symbols-outlined icon-lg">sticker</span>Add Stickers
-          </button>
+          {# TODO: filters come later #}
           <button type="button" class="list-group-item list-group-item-action" disabled title="Coming soon">
             <span class="material-symbols-outlined icon-lg">filter_frames</span>Apply Filters
           </button>
@@ -110,6 +117,36 @@
       </div>
     </div>
   </div>
+
+  {# Template dialog: Imgflip's popular templates (create_meme.ts loads them when first opened) #}
+  {% if templates_enabled %}
+    <div class="modal fade" id="template_dialog" tabindex="-1" aria-labelledby="template_dialog_title" aria-hidden="true">
+      <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content modal-d4m">
+          <div class="modal-header border-0 px-4 pt-4 pb-2 flex-wrap gap-3">
+            <div class="me-auto">
+              <h1 class="modal-title h3 fw-bold mb-1" id="template_dialog_title">Choose a template</h1>
+              <p class="type-meta text-dark-gray mb-0">Imgflip's 100 most popular templates right now</p>
+            </div>
+            <div class="input-group input-group-underline input-group-search template-search">
+              <span class="input-group-text" aria-hidden="true"><span class="material-symbols-outlined icon-search">search</span></span>
+              <label for="template_search" class="visually-hidden">Search templates</label>
+              <input type="search" id="template_search" class="form-control" placeholder="Search" autocomplete="off">
+            </div>
+            <button type="button" class="btn-close align-self-start" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+
+          <div class="modal-body px-4 pb-4">
+            <div class="text-center text-red py-5" data-template-status>
+              <div class="spinner-border" role="status"><span class="visually-hidden">Loading templates…</span></div>
+            </div>
+            {# Mosaic: create_meme.ts fills equal-width columns, each image at its own aspect ratio #}
+            <div class="template-mosaic" id="template_grid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
 
   {# Post dialog: title + caption #}
   <div class="modal fade" id="post_dialog" tabindex="-1" aria-labelledby="post_dialog_title" aria-hidden="true">

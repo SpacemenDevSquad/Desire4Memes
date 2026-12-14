@@ -576,6 +576,9 @@ a.settings-nav-link:hover { color: var(--red); }
   border-radius: var(--bs-border-radius);
 }
 .settings-field[readonly] { background-color: #FFFFFF; }
+/* Settings without the sidebar: one column, as wide as the fields */
+.settings-column { max-width: 48rem; }
+.settings-field:focus { box-shadow: 0 0 0 0.1875rem var(--bs-focus-ring-color); }
 
 
 /* Profile bio card: at least as tall as in the design (134px) */

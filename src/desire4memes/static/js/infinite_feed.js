@@ -1,7 +1,7 @@
 import { MemeIndexSchema, Masonry, renderMemeImage, createMemeCard } from "./meme_card.js";
 export const END_OF_FEED_MESSAGES = [
     "You've done enough scrolling. Go touch some grass.",
-    "You have those HUMA assignments do, don't you?"
+    "You have those HUMA assignments due, don't you?"
 ];
 export function randomEndOfFeedMessage() {
     return END_OF_FEED_MESSAGES[Math.floor(Math.random() * END_OF_FEED_MESSAGES.length)] ?? "";

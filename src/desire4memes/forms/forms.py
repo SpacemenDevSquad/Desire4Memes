@@ -24,6 +24,14 @@ class SignUpForm(FlaskForm):
         DataRequired("Please enter your email."),
         Email("Please enter a valid email address."),
     ])
+
+    def validate_username(self, field):
+        if not isGCCEmail(field):
+            raise ValidationError("Not a valid GCC email")
+
+        if emailInDatabase(field):
+            raise ValidationError("Email already exists in database")
+
     password = PasswordField("Password", validators = [
         DataRequired("Please enter a password."),
         Length(min = 8, message = "Password must be at least 8 characters."),

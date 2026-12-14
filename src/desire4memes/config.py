@@ -49,6 +49,21 @@ def _ensure_secret_key(appenv_path: Path) -> str:
 
     return secret_key
 
+def _ensure_mail_credentials(appenv_path: Path) -> tuple[str, str]:
+    """
+    Return (MAIL_USERNAME, MAIL_PASSWORD): each from the environment if set, else from .appenv.
+    Raises LookupError if either is missing, which stops the application from booting.
+    """
+    env: dict[str, str | None] = dotenv_values(appenv_path)
+
+    email: str | None = os.environ.get("MAIL_USERNAME") or env.get("MAIL_USERNAME")
+    app_password: str | None = os.environ.get("MAIL_PASSWORD") or env.get("MAIL_PASSWORD")
+
+    if not email or not app_password:
+        raise LookupError(f"MAIL_USERNAME and MAIL_PASSWORD must be set in the environment or in {appenv_path}")
+
+    return email, app_password
+
 
 def get_config() -> type:
     data_dir: Path = get_data_dir()
@@ -61,10 +76,14 @@ def get_config() -> type:
     # Set when the site is served over HTTPS, so browsers only send the login cookies over HTTPS
     cookies_secure: bool = _env_flag("SESSION_COOKIE_SECURE")
 
+    mail_username, mail_password = _ensure_mail_credentials(appenv_path)
+
     class Config:
         SECRET_KEY: str = secret_key
         SQLALCHEMY_DATABASE_URI: str = f"sqlite:///{db_file}"
         SESSION_COOKIE_SECURE: bool = cookies_secure
         REMEMBER_COOKIE_SECURE: bool = cookies_secure
+        MAIL_USERNAME: str = mail_username
+        MAIL_PASSWORD: str = mail_password
 
     return Config

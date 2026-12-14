@@ -1,0 +1,70 @@
+{#
+  Verification email (HTML part). Variables: link, hours (optional, default 24).
+  Email clients ignore stylesheets, so every style is inline and the layout uses tables.
+  Colours: Pico-8 cream #FFF1E8, red #FF004D, dark red #7E2553, black #000000.
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Verify your Desire4Memes email</title>
+  {# Loads in clients that allow web fonts (Apple Mail, iOS); others use the fallbacks #}
+  <link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@700&family=Jersey+10&display=swap" rel="stylesheet">
+</head>
+<body style="margin:0; padding:0; background-color:#FFF1E8;">
+  {# Preview text shown next to the subject in the inbox #}
+  <div style="display:none; max-height:0; overflow:hidden; mso-hide:all;">
+    Confirm your email to start posting memes.
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFF1E8;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+          {# Header: the red navbar with its dark-red strip #}
+          <tr>
+            <td style="background-color:#FF004D; border-bottom:8px solid #7E2553; border-radius:10px 10px 0 0; padding:14px 24px;">
+              <span style="font-family:'Jersey 10', Impact, 'Arial Narrow Bold', sans-serif; font-size:30px; letter-spacing:1.5px; color:#FFF1E8;">Desire4Memes</span>
+            </td>
+          </tr>
+
+          {# Card: white with the black edge of the login/register cards #}
+          <tr>
+            <td style="background-color:#FFFFFF; border-radius:0 0 10px 10px; box-shadow:0 8px 0 #000000; padding:40px 32px; font-family:'B612', Verdana, Geneva, sans-serif; color:#000000;">
+              <h1 style="margin:0 0 24px; font-size:36px; line-height:1.1; font-weight:700;">Verify your email</h1>
+              <p style="margin:0 0 32px; font-size:16px; line-height:1.5;">
+                Thanks for joining Desire4Memes! Confirm this is your email address to start posting, liking and commenting on memes.
+              </p>
+
+              {# Button: red with a dark-red bottom edge, like .btn-d4m #}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="center" style="background-color:#FF004D; border-bottom:7px solid #7E2553; border-radius:10px;">
+                    <a href="{{ link }}" target="_blank"
+                       style="display:block; padding:14px 24px; font-family:'B612 Mono', 'Courier New', monospace; font-size:20px; font-weight:700; color:#FFF1E8; text-decoration:none;">Verify Email</a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:32px 0 8px; font-size:14px; line-height:1.5;">
+                The button works for {{ hours | default(24) }} hours. If it doesn't open, paste this link into your browser:
+              </p>
+              <p style="margin:0 0 32px; font-size:14px; line-height:1.5; word-break:break-all;">
+                <a href="{{ link }}" target="_blank" style="color:#FF004D;">{{ link }}</a>
+              </p>
+
+              <p style="margin:0; font-size:14px; line-height:1.5; color:#5F574F;">
+                If you didn't create a Desire4Memes account, you can ignore this email.
+              </p>
+            </td>
+          </tr>
+        </table>
+
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

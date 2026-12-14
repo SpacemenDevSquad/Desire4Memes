@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import flash_messages %}
+
+{#
+  "Check your email" page, styled like login / register.
+  Variables:
+    user     the signed-in user (also used by the navbar); omit when signed out
+    invalid  true when a verification link was forged or has expired
+    sent     true right after a new email was sent
+    email    address the email went to (defaults to user.username)
+    form     optional FlaskForm, for the CSRF token on the resend button
+  The resend button posts to auth.post_resend_verification.
+#}
+
+{% block title %}Verify Your Email | Desire4Memes{% endblock %}
+
+{% block body_class %}bg-auth{% endblock %}
+{% block main_class %}container-fluid px-3 px-sm-5 py-5{% endblock %}
+
+{% block content %}
+  {% set address = email or (user.username if user else none) %}
+  <div class="row mt-lg-4">
+    <div class="col-12 col-sm-9 col-md-6 col-lg-4 ms-lg-2">
+      <div class="card card-d4m card-d4m-ink">
+        <div class="card-body p-4 p-sm-5">
+
+          {% if invalid %}
+            <h1 class="type-h1 mb-4">Link expired</h1>
+            <p class="type-p2 mb-0">This verification link is invalid or has expired. Links work for 24 hours.</p>
+          {% else %}
+            <h1 class="type-h1 mb-4">Check your email</h1>
+            <span class="material-symbols-outlined icon-xl text-red d-block mb-3" aria-hidden="true">mark_email_unread</span>
+            <p class="type-p2 mb-0">
+              We sent a verification link to
+              {% if address %}<strong class="text-break">{{ address }}</strong>{% else %}your email address{% endif %}.
+              Open it to start posting, liking and commenting on memes.
+            </p>
+          {% endif %}
+
+          <div class="mt-4">{{ flash_messages() }}</div>
+
+          {% if sent %}
+            <div class="alert bg-green text-ink border-0 py-2 small d-flex align-items-center gap-2" role="status">
+              <span class="material-symbols-outlined icon-sm">check_circle</span>A new link is on its way.
+            </div>
+          {% endif %}
+
+          {% if user %}
+            <form method="post" action="{{ url_for('auth.post_resend_verification') }}">
+              {% if form %}{{ form.hidden_tag() }}{% endif %}
+              <button type="submit" class="btn btn-d4m btn-lg w-100 mt-4">
+                {{ "Send a new link" if invalid else "Resend email" }}
+              </button>
+            </form>
+
+            <p class="text-red text-center small mt-2 mb-0">
+              Wrong address?
+              <a class="link-primary fw-bold text-decoration-none" href="{{ url_for('auth.get_logout') }}">Sign out</a>
+              and sign up again.
+            </p>
+          {% else %}
+            <a class="btn btn-d4m btn-lg w-100 mt-4" href="{{ url_for('auth.get_login_form') }}">Sign In</a>
+
+            <p class="text-red text-center small mt-2 mb-0">
+              Sign in to get a new verification link.
+            </p>
+          {% endif %}
+
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

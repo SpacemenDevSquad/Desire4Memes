@@ -1,0 +1,9 @@
+Welcome to Desire4Memes!
+
+Confirm this is your email address by opening the link below:
+
+{{ link }}
+
+The link works for {{ hours | default(24) }} hours. If it has expired, sign in and ask for a new one.
+
+If you didn't create a Desire4Memes account, you can ignore this email.

@@ -58,10 +58,37 @@
 
       <div class="card card-d4m">
         <div class="card-body px-4 py-3 meme-description">
-          <h1 class="type-h3 mb-3">{{ meme.title }}</h1>
-          {% if meme.caption %}<p class="type-p1 text-pre-line mb-0">{{ meme.caption }}</p>{% endif %}
+          <div data-meme-display>
+            <h1 class="type-h3 mb-3 text-break" data-meme-title-text>{{ meme.title }}</h1>
+            <p class="type-p1 text-pre-line text-break mb-0 {{ 'd-none' if not meme.caption }}" data-meme-caption-text>{{ meme.caption or "" }}</p>
+          </div>
+
+          {% if is_owner %}
+            {# Shown in place of the title and description while editing (meme_view.ts) #}
+            <form id="meme_edit_form" class="d-none" data-meme-id="{{ meme.id }}" novalidate>
+              <label for="edit_meme_title" class="form-label small text-red mb-1">Title</label>
+              <input type="text" id="edit_meme_title" class="form-control form-control-filled mb-3" maxlength="{{ title_max_length }}" required>
+
+              <label for="edit_meme_caption" class="form-label small text-red mb-1">Description</label>
+              <textarea id="edit_meme_caption" class="form-control form-control-filled mb-3" rows="3" maxlength="{{ caption_max_length }}"></textarea>
+
+              <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+                <span class="small text-red me-auto d-none" role="alert" data-edit-error></span>
+                <button type="button" class="btn btn-edit-cancel" data-edit-cancel>Cancel</button>
+                <button type="submit" class="btn btn-d4m btn-comment">Save</button>
+              </div>
+            </form>
+          {% endif %}
         </div>
       </div>
+
+      {% if is_owner %}
+        <div class="text-end mt-3">
+          <button type="button" id="edit_meme_button" class="btn btn-d4m btn-sm d-inline-flex align-items-center gap-1">
+            <span class="material-symbols-outlined icon-sm" aria-hidden="true">edit</span>Edit
+          </button>
+        </div>
+      {% endif %}
     </div>
 
     {# Right: comment composer + comments #}
@@ -90,8 +117,21 @@
               <div class="avatar avatar-sm bg-gray text-ink d-flex align-items-center justify-content-center fw-bold small" aria-hidden="true" data-comment-avatar></div>
               <a class="type-h2 link-body-emphasis text-decoration-none" data-comment-author></a>
               <time class="type-meta text-dark-gray ms-auto" data-comment-time></time>
+              {# Only on the signed-in user's own comments (meme_view.ts removes d-none) #}
+              <button type="button" class="btn btn-edit p-0 d-none" aria-label="Edit comment" title="Edit" data-comment-edit>
+                <span class="material-symbols-outlined icon-sm" aria-hidden="true">edit</span>
+              </button>
             </div>
             <p class="type-p2 mb-0 text-pre-line text-break comment-text" data-comment-text></p>
+            <form class="d-none mb-2" data-comment-edit-form novalidate>
+              <label class="visually-hidden">Edit comment</label>
+              <textarea class="form-control form-control-filled mb-2" rows="3" maxlength="{{ comment_max_length }}"></textarea>
+              <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+                <span class="small text-red me-auto d-none" role="alert" data-edit-error></span>
+                <button type="button" class="btn btn-edit-cancel btn-sm" data-edit-cancel>Cancel</button>
+                <button type="submit" class="btn btn-d4m btn-sm">Save</button>
+              </div>
+            </form>
             <div class="text-end">
               <button type="button" class="btn btn-like d-inline-flex flex-column align-items-center p-0" aria-pressed="false" aria-label="Like comment" data-comment-like>
                 <span class="material-symbols-outlined icon-like-md" aria-hidden="true">favorite</span><span class="like-count-sm" data-like-count>0</span>
@@ -100,7 +140,7 @@
           </div>
         </article>
       </template>
-      <div id="comment_list" class="comment-scroll" tabindex="0" aria-label="Comments" {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
+      <div id="comment_list" class="comment-scroll" tabindex="0" aria-label="Comments" {% if user %}data-current-user="{{ user.username }}"{% endif %} {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
         <div class="text-center py-5" data-comment-empty>
           <span class="material-symbols-outlined icon-xl text-red d-block mb-3">forum</span>
           <h2 class="h5 fw-bold">No comments yet</h2>

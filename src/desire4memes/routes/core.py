@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from desire4memes.authentication.mailing import verified_required
 from desire4memes.routes import is_logged_in
 from desire4memes.extensions import db
-from desire4memes.models import Meme, meme_schema, COMMENT_MAX_LENGTH
+from desire4memes.models import Meme, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH
 from desire4memes.queries import get_user, has_liked_meme, is_following, get_follower_count
 
 core_bp = Blueprint("core", __name__)
@@ -34,6 +34,10 @@ def get_meme(meme_id: int):
         liked = is_logged_in() and has_liked_meme(meme.id, current_user.username),
         author_follower_count = get_follower_count(meme.user_id),
         comment_max_length = COMMENT_MAX_LENGTH,
+        title_max_length = MEME_TITLE_MAX_LENGTH,
+        caption_max_length = MEME_CAPTION_MAX_LENGTH,
+        # The author sees an Edit button under the meme
+        is_owner = is_logged_in() and current_user.username == meme.user_id,
     )
 
 @core_bp.get("/user/<username>")

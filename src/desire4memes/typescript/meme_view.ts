@@ -55,6 +55,107 @@ const CommentIndexSchema = z.object({
 
 const ErrorSchema = z.object({ error: z.string() });
 
+const MemeEditSchema = z.object({
+    id: z.number(),
+    title: z.string(),
+    caption: z.string().nullable()
+});
+
+// ---------------------------------------------------------------
+// Editing (shared): send a PATCH, and show errors under the form
+// ---------------------------------------------------------------
+
+type PatchResult = { ok: true, body: unknown } | { ok: false, error: string };
+
+async function sendPatch(url: string, body: object, fallbackError: string): Promise<PatchResult> {
+    try {
+        const response = await fetch(url, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        const json: unknown = await response.json().catch(() => null);
+        if (response.ok) return { ok: true, body: json };
+
+        const error = ErrorSchema.safeParse(json);
+        return { ok: false, error: error.success ? error.data.error : fallbackError };
+    } catch (error) {
+        console.error("Error saving edit:", error);
+        return { ok: false, error: fallbackError };
+    }
+}
+
+function errorDisplay(form: HTMLElement): (message: string | null) => void {
+    const note = form.querySelector<HTMLElement>("[data-edit-error]");
+    return (message) => {
+        if (!note) return;
+        note.textContent = message ?? "";
+        note.classList.toggle("d-none", message === null);
+    };
+}
+
+// ---------------------------------------------------------------
+// Editing the meme's title and description (author only)
+// ---------------------------------------------------------------
+
+function setUpMemeEditing() {
+    const button = document.getElementById("edit_meme_button");
+    const form = document.getElementById("meme_edit_form");
+    if (!(button instanceof HTMLButtonElement) || !(form instanceof HTMLFormElement)) return;   // not the author
+
+    const display = document.querySelector<HTMLElement>("[data-meme-display]");
+    const titleText = document.querySelector<HTMLElement>("[data-meme-title-text]");
+    const captionText = document.querySelector<HTMLElement>("[data-meme-caption-text]");
+    const titleInput = form.querySelector<HTMLInputElement>("#edit_meme_title");
+    const captionInput = form.querySelector<HTMLTextAreaElement>("#edit_meme_caption");
+    const submit = form.querySelector<HTMLButtonElement>("button[type=submit]");
+    if (!display || !titleText || !captionText || !titleInput || !captionInput || !submit) {
+        console.error("Error: Cannot find the meme edit form's parts"); return;
+    }
+    const showError = errorDisplay(form);
+
+    const setEditing = (editing: boolean) => {
+        display.classList.toggle("d-none", editing);
+        form.classList.toggle("d-none", !editing);
+        button.classList.toggle("d-none", editing);
+        showError(null);
+        if (editing) {
+            titleInput.value = titleText.textContent ?? "";
+            captionInput.value = captionText.textContent ?? "";
+            titleInput.focus();
+        } else {
+            button.focus();
+        }
+    };
+
+    button.addEventListener("click", () => setEditing(true));
+    form.querySelector("[data-edit-cancel]")?.addEventListener("click", () => setEditing(false));
+    form.addEventListener("keydown", (event) => { if (event.key === "Escape") setEditing(false); });
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const title = titleInput.value.trim();
+        if (title === "") { showError("Give your meme a title."); titleInput.focus(); return; }
+
+        submit.disabled = true;
+        const result = await sendPatch(`/api/meme/${form.dataset.memeId}`,
+            { title, caption: captionInput.value.trim() }, "Your changes couldn't be saved. Please try again.");
+        submit.disabled = false;
+        if (!result.ok) { showError(result.error); return; }
+
+        const saved = MemeEditSchema.safeParse(result.body);
+        if (!saved.success) { console.error("Error: " + saved.error); showError("Saved, but couldn't be shown. Please reload the page."); return; }
+
+        titleText.textContent = saved.data.title;
+        captionText.textContent = saved.data.caption ?? "";
+        captionText.classList.toggle("d-none", !saved.data.caption);
+        document.title = `${saved.data.title} | Desire4Memes`;
+        const image = document.querySelector<HTMLImageElement>("#meme_image img");
+        if (image) image.alt = saved.data.title;
+        setEditing(false);
+    });
+}
+
 // ---------------------------------------------------------------
 // Like buttons (meme and comments)
 // ---------------------------------------------------------------
@@ -72,7 +173,53 @@ function setUpLikeButton() {
 // Comments
 // ---------------------------------------------------------------
 
-function createCommentCard(comment: Comment, loginURL: string | undefined): HTMLElement | null {
+// Pencil beside the user's own comment: swaps the text for an edit box
+function setUpCommentEditing(card: HTMLElement, comment: Comment) {
+    const button = card.querySelector<HTMLButtonElement>("[data-comment-edit]");
+    const form = card.querySelector<HTMLFormElement>("[data-comment-edit-form]");
+    const text = card.querySelector<HTMLElement>("[data-comment-text]");
+    const textarea = form?.querySelector("textarea");
+    const submit = form?.querySelector<HTMLButtonElement>("button[type=submit]");
+    if (!button || !form || !text || !textarea || !submit) return;
+
+    const showError = errorDisplay(form);
+    const textareaID = `edit_comment_${comment.id}`;
+    textarea.id = textareaID;
+    form.querySelector("label")?.setAttribute("for", textareaID);
+    button.classList.remove("d-none");
+
+    const setEditing = (editing: boolean) => {
+        text.classList.toggle("d-none", editing);
+        form.classList.toggle("d-none", !editing);
+        button.classList.toggle("d-none", editing);
+        showError(null);
+        if (editing) { textarea.value = text.textContent ?? ""; textarea.focus(); }
+        else button.focus();
+    };
+
+    button.addEventListener("click", () => setEditing(true));
+    form.querySelector("[data-edit-cancel]")?.addEventListener("click", () => setEditing(false));
+    form.addEventListener("keydown", (event) => { if (event.key === "Escape") setEditing(false); });
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const value = textarea.value.trim();
+        if (value === "") { showError("Comment can't be empty."); return; }
+
+        submit.disabled = true;
+        const result = await sendPatch(`/api/comment/${comment.id}`, { text: value }, "Your comment couldn't be saved. Please try again.");
+        submit.disabled = false;
+        if (!result.ok) { showError(result.error); return; }
+
+        const saved = CommentSchema.safeParse(result.body);
+        if (!saved.success) { console.error("Error: " + saved.error); showError("Saved, but couldn't be shown. Please reload the page."); return; }
+
+        text.textContent = saved.data.text;
+        setEditing(false);
+    });
+}
+
+function createCommentCard(comment: Comment, loginURL: string | undefined, currentUser: string | undefined): HTMLElement | null {
     const template = document.getElementById("comment_template");
     if (!(template instanceof HTMLTemplateElement)) { console.error("Error: Cannot find comment template"); return null; }
 
@@ -98,12 +245,15 @@ function createCommentCard(comment: Comment, loginURL: string | undefined): HTML
     showLiked(like, comment.liked, comment.like_count, `comment by ${name}`);
     setUpLikeToggle(like, `/api/comment/${comment.id}/like`, `comment by ${name}`, loginURL);
 
+    if (currentUser !== undefined && comment.user_id === currentUser) setUpCommentEditing(card, comment);
+
     return card;
 }
 
 function showComments(list: HTMLElement, comments: Comment[], position: "append" | "prepend") {
     const loginURL = list.dataset.loginUrl;
-    const cards = comments.map(c => createCommentCard(c, loginURL)).filter((c): c is HTMLElement => c !== null);
+    const currentUser = list.dataset.currentUser;
+    const cards = comments.map(c => createCommentCard(c, loginURL, currentUser)).filter((c): c is HTMLElement => c !== null);
     if (cards.length === 0) return;
 
     list.querySelector("[data-comment-empty]")?.classList.add("d-none");
@@ -174,6 +324,7 @@ function setUpCommentForm(list: HTMLElement) {
 
 document.addEventListener("DOMContentLoaded", () => {
     setUpLikeButton();
+    setUpMemeEditing();
 
     const list = document.getElementById("comment_list");
     const form = document.getElementById("comment_form");

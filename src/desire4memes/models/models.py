@@ -65,6 +65,9 @@ class Comment(db.Model):
     meme: Mapped[Meme] = relationship(back_populates = "comments")
 
 COMMENT_MAX_LENGTH: int = 500
+# Match the String() sizes of Meme.title and Meme.caption (checked by the edit endpoint)
+MEME_TITLE_MAX_LENGTH: int = 64
+MEME_CAPTION_MAX_LENGTH: int = 128
 
 
 class User(UserMixin, db.Model):

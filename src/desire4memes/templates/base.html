@@ -30,6 +30,18 @@
   {# No "Sign In" link on the login/register pages themselves #}
   {{ navbar(user = user, show_sign_in = request.blueprint != "auth") }}
 
+  {# Signed in but not verified: banner under the navbar. Hidden on the sign-in / verification
+     pages (auth blueprint) and the front page, whose carousels sit right under the navbar. #}
+  {% if user and not user.email_validated and request.blueprint != "auth" and request.endpoint != "core.get_index" %}
+    <div class="verify-banner bg-dark-red text-cream" role="status">
+      <div class="container-xl px-4 py-2 d-flex flex-wrap align-items-center justify-content-center gap-2">
+        <span class="material-symbols-outlined icon-sm" aria-hidden="true">mark_email_unread</span>
+        <span>Your email isn't verified. Check your inbox for the link.</span>
+        <a class="text-cream fw-bold" href="{{ url_for('auth.get_verify_pending') }}">Verify now</a>
+      </div>
+    </div>
+  {% endif %}
+
   <main class="flex-grow-1 {% block main_class %}container py-5{% endblock %}">
     {% block content %}{% endblock %}
   </main>

@@ -1,6 +1,7 @@
 from flask import render_template, Blueprint, abort
 from flask_login import login_required, current_user
 
+from desire4memes.authentication.mailing import verified_required
 from desire4memes.routes import is_logged_in
 from desire4memes.extensions import db
 from desire4memes.models import Meme, meme_schema, COMMENT_MAX_LENGTH
@@ -56,5 +57,6 @@ def get_settings():
 
 @core_bp.get("/create")
 @login_required
+@verified_required
 def get_create_meme():
     return render_template("create_meme.html", user = (None if not is_logged_in() else current_user))

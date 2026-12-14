@@ -580,3 +580,10 @@ a.settings-nav-link:hover { color: var(--red); }
 
 /* Profile bio card: at least as tall as in the design (134px) */
 .profile-bio .card-body { min-height: 8.375rem; padding: 1.0625rem 1.4375rem; }
+
+
+/* ---------------------------------------------------------------
+   "Your email isn't verified" banner (base.html), right under the navbar
+   --------------------------------------------------------------- */
+.verify-banner { font-size: 0.875rem; }
+.verify-banner a:hover { color: var(--light); text-decoration-thickness: 2px; }

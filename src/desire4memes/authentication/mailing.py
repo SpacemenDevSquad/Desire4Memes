@@ -1,4 +1,7 @@
-from flask import current_app, render_template, url_for
+from functools import wraps
+
+from flask import current_app, render_template, url_for, request, redirect
+from flask_login import current_user
 from flask_mail import Message
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import smtplib
@@ -36,3 +39,13 @@ def send_verification_email(user: User) -> bool:
     except (smtplib.SMTPException, OSError):
         current_app.logger.exception("Couldn't send verification email to %s", user.username)
         return False
+
+def verified_required(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not current_user.email_validated:
+            if request.path.startswith("/api/"):
+                return {"error": "Verify your email first."}, 403
+            return redirect(url_for("auth.get_verify_pending"))
+        return view(*args, **kwargs)
+    return wrapper

@@ -5,6 +5,7 @@ from flask import redirect, request, flash, url_for, Blueprint, jsonify
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 
+from desire4memes.authentication.mailing import verified_required
 from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, as_utc
 from desire4memes.extensions import db
 from desire4memes.queries import (
@@ -19,6 +20,7 @@ api_bp = Blueprint("api", __name__)
 
 @api_bp.post("/api/create")
 @login_required
+@verified_required
 def post_create_meme():
     data = request.get_json()
 
@@ -99,6 +101,7 @@ def comment_to_json(comment: Comment, liked: bool) -> dict:
 
 @api_bp.route("/api/meme/<int:meme_id>/like", methods = ["PUT", "DELETE"])
 @login_required
+@verified_required
 def api_like_meme(meme_id: int):
     db.get_or_404(Meme, meme_id)
     liked: bool = request.method == "PUT"
@@ -122,6 +125,7 @@ def api_get_comments(meme_id: int):
 
 @api_bp.post("/api/meme/<int:meme_id>/comments")
 @login_required
+@verified_required
 def api_post_comment(meme_id: int):
     # Requiring a JSON body means a form on another site can't post comments as the user
     if not request.is_json:
@@ -142,6 +146,7 @@ def api_post_comment(meme_id: int):
 
 @api_bp.route("/api/comment/<int:comment_id>/like", methods = ["PUT", "DELETE"])
 @login_required
+@verified_required
 def api_like_comment(comment_id: int):
     db.get_or_404(Comment, comment_id)
     liked: bool = request.method == "PUT"
@@ -150,6 +155,7 @@ def api_like_comment(comment_id: int):
 
 @api_bp.route("/api/user/<username>/follow", methods = ["PUT", "DELETE"])
 @login_required
+@verified_required
 def api_follow_user(username: str):
     if get_user(username) is None:
         return jsonify({ "error": "User not found." }), 404

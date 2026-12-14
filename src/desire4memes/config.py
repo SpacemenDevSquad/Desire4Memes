@@ -83,7 +83,13 @@ def get_config() -> type:
         SQLALCHEMY_DATABASE_URI: str = f"sqlite:///{db_file}"
         SESSION_COOKIE_SECURE: bool = cookies_secure
         REMEMBER_COOKIE_SECURE: bool = cookies_secure
+
+        MAIL_SERVER: str = "stmp.gmail.com"
+        MAIL_PORT: int = 587
+        MAIL_USE_TLS: bool = True
+        MAIL_USE_SSL: bool = False
         MAIL_USERNAME: str = mail_username
         MAIL_PASSWORD: str = mail_password
+        MAIL_DEFAULT_SENDER: tuple[str, str] = ("Desire4Memes", mail_username)
 
     return Config

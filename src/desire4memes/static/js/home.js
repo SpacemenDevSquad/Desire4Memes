@@ -11,7 +11,8 @@ const elements = {
     feed: null,
     spinner: null,
     sentinel: null,
-    empty: null
+    empty: null,
+    end: null
 };
 function feedURL(before) {
     const params = new URLSearchParams();
@@ -43,6 +44,7 @@ async function fetchMemes(url) {
     }
 }
 function showEmptyState() {
+    elements.end?.classList.toggle("d-none", !(exhausted && masonry.size > 0));
     const empty = elements.empty;
     if (!empty)
         return;
@@ -83,13 +85,13 @@ async function loadNextPage() {
     elements.spinner?.classList.add("d-none");
     loading = false;
     showEmptyState();
-    if (!exhausted && sentinelNearViewport())
+    if (!exhausted && sentinelInView())
         loadNextPage();
 }
-function sentinelNearViewport() {
+function sentinelInView() {
     if (!elements.sentinel)
         return false;
-    return elements.sentinel.getBoundingClientRect().top < window.innerHeight + 400;
+    return elements.sentinel.getBoundingClientRect().top <= window.innerHeight;
 }
 function search(next) {
     next = next.trim();
@@ -103,6 +105,7 @@ function search(next) {
     exhausted = false;
     masonry.clear();
     elements.empty?.classList.add("d-none");
+    elements.end?.classList.add("d-none");
     elements.spinner?.classList.add("d-none");
     const url = new URL(window.location.href);
     if (query === "")
@@ -117,6 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
     elements.spinner = document.getElementById("feed_spinner");
     elements.sentinel = document.getElementById("feed_sentinel");
     elements.empty = document.getElementById("feed_empty");
+    elements.end = document.getElementById("feed_end");
     if (!(elements.feed instanceof HTMLElement)) {
         console.error("Error: Cannot find meme feed");
         return;
@@ -140,7 +144,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const observer = new IntersectionObserver((entries) => {
             if (entries.some(entry => entry.isIntersecting))
                 loadNextPage();
-        }, { rootMargin: "400px 0px" });
+        });
         observer.observe(elements.sentinel);
     }
     query = input instanceof HTMLInputElement ? input.value.trim() : "";

@@ -650,3 +650,10 @@ a.settings-nav-link:hover { color: var(--red); }
 .template-tile:hover .template-tile-name,
 .template-tile:focus-visible .template-tile-name { color: var(--red); }
 .template-tile:focus-visible { outline: none; }
+
+
+/* Home feed: invisible marker under the grid; reaching it loads the next 10 memes */
+.feed-sentinel { height: 1px; }
+
+/* Home feed: message under the last meme when there are no more to load */
+.feed-end { font-family: var(--font-mono); }

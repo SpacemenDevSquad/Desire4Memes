@@ -1,9 +1,12 @@
 import { ZodSafeParseResult } from "zod";
 import { Meme, MemeIndex, MemeIndexSchema, Masonry, renderMemeImage, createMemeCard } from "./meme_card.js";
 
-// Home feed: newest memes first, 10 per page, loading more as the user scrolls.
-// The search box narrows it to memes whose title, description or text on the
-// meme contains every word typed (the server does the matching).
+// Home feed: newest memes first. It starts with the 10 newest; when the user
+// scrolls to the very bottom, a spinner shows and the next 10 load. If a page of
+// memes doesn't fill the screen (nothing to scroll), the next 10 load straight away
+// until it does. The search box narrows the feed to memes whose title, description
+// or text on the meme contains every word typed (the server does the matching),
+// and loads the same way.
 
 const SEARCH_DELAY = 300;   // ms after the last keystroke before searching
 
@@ -19,7 +22,8 @@ const elements = {
     feed: null as HTMLElement | null,
     spinner: null as HTMLElement | null,
     sentinel: null as HTMLElement | null,
-    empty: null as HTMLElement | null
+    empty: null as HTMLElement | null,
+    end: null as HTMLElement | null
 };
 
 function feedURL(before: number | null): string {
@@ -46,8 +50,11 @@ async function fetchMemes(url: string): Promise<MemeIndex | null> {
     }
 }
 
-// "No memes found" when the feed ends up empty
+// Once nothing more can load: "No memes found" if the feed is empty,
+// otherwise the end-of-feed message under the last meme
 function showEmptyState() {
+    elements.end?.classList.toggle("d-none", !(exhausted && masonry.size > 0));
+
     const empty = elements.empty;
     if (!empty) return;
     const isEmpty = exhausted && masonry.size === 0;
@@ -89,14 +96,16 @@ async function loadNextPage() {
     loading = false;
     showEmptyState();
 
-    // The observer only fires when the sentinel enters the viewport, so
-    // keep loading while it is still on screen after this page.
-    if (!exhausted && sentinelNearViewport()) loadNextPage();
+    // The observer only fires when the sentinel comes into view. If it's still in view
+    // after this page (the memes didn't fill the screen, so there's nothing to scroll),
+    // load the next page now.
+    if (!exhausted && sentinelInView()) loadNextPage();
 }
 
-function sentinelNearViewport(): boolean {
+// The sentinel sits under the grid, so it's in view at the very bottom of the page
+function sentinelInView(): boolean {
     if (!elements.sentinel) return false;
-    return elements.sentinel.getBoundingClientRect().top < window.innerHeight + 400;
+    return elements.sentinel.getBoundingClientRect().top <= window.innerHeight;
 }
 
 // Start the feed over for a new search ("" = every meme)
@@ -113,6 +122,7 @@ function search(next: string) {
 
     masonry.clear();
     elements.empty?.classList.add("d-none");
+    elements.end?.classList.add("d-none");
     elements.spinner?.classList.add("d-none");
 
     // Keep the search in the address bar, so reloading or sharing the link keeps it
@@ -129,6 +139,7 @@ document.addEventListener("DOMContentLoaded", () => {
     elements.spinner = document.getElementById("feed_spinner");
     elements.sentinel = document.getElementById("feed_sentinel");
     elements.empty = document.getElementById("feed_empty");
+    elements.end = document.getElementById("feed_end");
 
     if (!(elements.feed instanceof HTMLElement)) { console.error("Error: Cannot find meme feed"); return; }
     masonry = new Masonry(elements.feed);
@@ -149,11 +160,11 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Infinite scroll: load more when the sentinel under the grid nears the viewport.
+    // Infinite scroll: load the next 10 when the user reaches the very bottom (the sentinel shows)
     if (elements.sentinel instanceof HTMLElement) {
         const observer = new IntersectionObserver((entries) => {
             if (entries.some(entry => entry.isIntersecting)) loadNextPage();
-        }, { rootMargin: "400px 0px" });
+        });
         observer.observe(elements.sentinel);
     }
 

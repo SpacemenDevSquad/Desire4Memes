@@ -1,23 +1,13 @@
-// Profile page: the user's memes in a masonry grid, and the Follow button.
+// Profile page: the user's memes in a masonry grid (loading 10 more each time the
+// user reaches the bottom, like Home), and the Follow button.
 
 import { z } from "zod";
-import { MemeIndexSchema, Masonry, renderMemeImage, createMemeCard } from "./meme_card.js";
+import { InfiniteFeed } from "./infinite_feed.js";
 
-// The user's memes, newest first
-const USER_MEMES_URL = (username: string) => `/api/user/${encodeURIComponent(username)}/memes`;
-
-async function loadMemes(masonry: Masonry, username: string, loginURL: string | undefined) {
-    const response = await fetch(USER_MEMES_URL(username));
-    if (!response.ok) { console.error(`HTTP ${response.status} ${response.statusText}`); return; }
-
-    const result = MemeIndexSchema.safeParse(await response.json());
-    if (!result.success) { console.error("Error: " + result.error); return; }
-
-    const memes = result.data.data;
-    const images = await Promise.all(memes.map(renderMemeImage));
-    for (let i = 0; i < memes.length; i++) {
-        masonry.add(await createMemeCard(memes[i], images[i], loginURL));
-    }
+// The user's memes, newest first, 10 at a time (before = the last id already shown)
+function userMemesURL(username: string, before: number | null): string {
+    const url = `/api/user/${encodeURIComponent(username)}/memes`;
+    return before === null ? url : `${url}?before=${before}`;
 }
 
 const FollowResultSchema = z.object({ following: z.boolean(), follower_count: z.number().int() });
@@ -62,8 +52,16 @@ function setUpFollowButton() {
 document.addEventListener("DOMContentLoaded", () => {
     setUpFollowButton();
 
-    const feed = document.getElementById("profile_feed");
-    if (!(feed instanceof HTMLElement)) { console.error("Error: Cannot find profile feed"); return; }
+    const grid = document.getElementById("profile_feed");
+    if (!(grid instanceof HTMLElement)) { console.error("Error: Cannot find profile feed"); return; }
+    const username = grid.dataset.username ?? "";
 
-    loadMemes(new Masonry(feed), feed.dataset.username ?? "", feed.dataset.loginUrl);
+    new InfiniteFeed({
+        grid,
+        spinner: document.getElementById("profile_spinner"),
+        sentinel: document.getElementById("profile_sentinel"),
+        end: document.getElementById("profile_end"),
+        urlFor: (before) => userMemesURL(username, before),
+        onFinished: (memeCount) => document.getElementById("profile_empty")?.classList.toggle("d-none", memeCount > 0),
+    }).loadNextPage();
 });

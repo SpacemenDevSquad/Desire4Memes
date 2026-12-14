@@ -92,7 +92,8 @@ def api_get_recent_memes():
 def api_get_user_memes(username: str):
     if get_user(username) is None:
         return jsonify({ "error": "User not found." }), 404
-    return jsonify(meme_index(get_user_memes(username)))
+    # ?before=<id>: the next 10, older than the last one shown
+    return jsonify(meme_index(get_user_memes(username, request.args.get("before", type = int))))
 
 @api_bp.get("/api/oldest")
 def api_get_oldest_memes():

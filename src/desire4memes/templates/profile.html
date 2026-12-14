@@ -60,6 +60,19 @@
         <div class="col-lg-6 col-xl-4 d-none d-lg-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
         <div class="col-xl-4 d-none d-xl-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
       </div>
+
+      {# Shown when the user has no memes #}
+      <div id="profile_empty" class="text-center py-5 d-none">
+        <span class="material-symbols-outlined icon-xl text-red d-block mb-3" aria-hidden="true">photo_library</span>
+        <p class="type-p2 mb-0">{{ "You haven't" if user and user.username == profile.username else "This user hasn't" }} posted any memes yet.</p>
+      </div>
+
+      {# Infinite scroll, like Home: spinner while loading, message at the end, sentinel at the very bottom #}
+      <div id="profile_spinner" class="d-none text-center text-red py-4">
+        <div class="spinner-border" role="status"><span class="visually-hidden">Loading memes…</span></div>
+      </div>
+      <p id="profile_end" class="feed-end text-center text-dark-gray py-5 mb-0 d-none" role="status"></p>
+      <div id="profile_sentinel" class="feed-sentinel" aria-hidden="true"></div>
     </div>
   </div>
 

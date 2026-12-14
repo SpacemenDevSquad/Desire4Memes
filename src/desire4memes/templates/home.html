@@ -55,8 +55,8 @@
   <div id="feed_spinner" class="d-none text-center text-red py-4">
     <div class="spinner-border" role="status"><span class="visually-hidden">Loading memes…</span></div>
   </div>
-  {# Shown under the last meme once there are no more to load #}
-  <p id="feed_end" class="feed-end text-center text-dark-gray py-5 mb-0 d-none">You've done enough scrolling. Go touch some grass.</p>
+  {# Shown under the last meme once there are no more to load (text: END_OF_FEED_MESSAGES in infinite_feed.ts) #}
+  <p id="feed_end" class="feed-end text-center text-dark-gray py-5 mb-0 d-none" role="status"></p>
 
   {# Reaching this (the very bottom) loads the next 10; 1px tall so every browser reports it in view #}
   <div id="feed_sentinel" class="feed-sentinel" aria-hidden="true"></div>

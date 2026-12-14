@@ -1,4 +1,5 @@
 import { Canvas, FabricImage, PencilBrush, Textbox } from "fabric";
+import { toFabricObject, memeSize } from "./meme_card.js";
 const MEME_WIDTH = 1200;
 const DEFAULT_SIZE = { width: MEME_WIDTH, height: MEME_WIDTH };
 const BRUSH = { color: "#EC0B0B", width: 6 };
@@ -66,6 +67,32 @@ async function setBackground(file) {
     catch (error) {
         console.error("Error loading uploaded image:", error);
         showError("That image couldn't be loaded. Try a PNG, JPEG, GIF or WebP file.");
+    }
+}
+async function loadSavedMeme() {
+    const script = document.getElementById("edit_meme_data");
+    if (!(script instanceof HTMLScriptElement))
+        return;
+    const hint = document.getElementById("canvas_hint");
+    try {
+        const saved = JSON.parse(script.textContent ?? "null");
+        const json = toFabricObject(saved?.fabric ?? null);
+        if (json === null)
+            throw new Error("No saved canvas");
+        await canvas.loadFromJSON(json);
+        const { width, height } = memeSize(json, canvas);
+        setLogicalSize(width, height);
+        canvas.backgroundImage?.set({ selectable: false, evented: false });
+        canvas.forEachObject(applyToolTo);
+        canvas.requestRenderAll();
+        hasBackground = true;
+        hint?.classList.add("d-none");
+        updatePostButton();
+    }
+    catch (error) {
+        console.error("Error loading the meme to edit:", error);
+        hint?.classList.add("d-none");
+        showError("This meme couldn't be loaded into the editor. Upload an image to start over, or go back.");
     }
 }
 function applyToolTo(object) {
@@ -160,13 +187,42 @@ async function postMeme(event) {
         submit.disabled = true;
     canvas.discardActiveObject();
     const fabric_json = { ...canvas.toJSON(), width: size.width, height: size.height };
+    const title = String(data.get("title") ?? "").trim();
+    const caption = String(data.get("caption") ?? "").trim();
+    const feedback = form.querySelector("[data-post-error]");
+    const memeID = form.dataset.memeId;
+    if (memeID !== undefined) {
+        try {
+            const response = await fetch(`/api/meme/${memeID}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title, caption, fabric: fabric_json })
+            });
+            if (response.ok) {
+                window.location.href = `/meme/${memeID}`;
+                return;
+            }
+            const body = await response.json().catch(() => null);
+            const message = (body !== null && typeof body === "object" && "error" in body && typeof body.error === "string") ? body.error : null;
+            if (feedback && message)
+                feedback.textContent = message;
+            throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        }
+        catch (error) {
+            console.error("Error saving meme:", error);
+            feedback?.classList.remove("d-none");
+            if (submit)
+                submit.disabled = false;
+        }
+        return;
+    }
     try {
         const response = await fetch("/api/create", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                title: String(data.get("title") ?? "").trim(),
-                caption: String(data.get("caption") ?? "").trim(),
+                title,
+                caption,
                 fabric: fabric_json
             })
         });
@@ -176,7 +232,6 @@ async function postMeme(event) {
     }
     catch (error) {
         console.error("Error posting meme:", error);
-        const feedback = form.querySelector("[data-post-error]");
         feedback?.classList.remove("d-none");
         if (submit)
             submit.disabled = false;
@@ -243,4 +298,5 @@ document.addEventListener("DOMContentLoaded", () => {
     setLogicalSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height);
     setTool("select");
     updatePostButton();
+    loadSavedMeme();
 });

@@ -170,7 +170,8 @@ def api_follow_user(username: str):
 
 
 # ---------------------------------------------------------------
-# Editing: only the author can change their meme's title / caption or their comment's text.
+# Editing: only the author can change their meme (title, caption, and the image from /edit/<id>)
+# or their comment's text.
 # PATCH with a JSON body (a form on another site can't send one); the response carries the saved values.
 # ---------------------------------------------------------------
 
@@ -194,8 +195,11 @@ def api_edit_meme(meme_id: int):
 
     title = data.get("title")
     caption = data.get("caption", "")
+    fabric = data.get("fabric")             # optional: the edited image, from /edit/<id>
     if not isinstance(title, str) or not title.strip():
         return jsonify({ "error": "Give your meme a title." }), 422
+    if fabric is not None and not isinstance(fabric, dict):
+        return jsonify({ "error": "The meme image is invalid." }), 422
     if not isinstance(caption, str):
         return jsonify({ "error": "The description must be text." }), 422
     title, caption = title.strip(), caption.strip()
@@ -206,6 +210,8 @@ def api_edit_meme(meme_id: int):
 
     meme.title = title
     meme.caption = caption or None
+    if fabric is not None:
+        meme.fabric = fabric
     db.session.commit()
     return jsonify({ "id": meme.id, "title": meme.title, "caption": meme.caption })
 

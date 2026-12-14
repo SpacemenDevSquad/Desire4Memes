@@ -58,35 +58,18 @@
 
       <div class="card card-d4m">
         <div class="card-body px-4 py-3 meme-description">
-          <div data-meme-display>
-            <h1 class="type-h3 mb-3 text-break" data-meme-title-text>{{ meme.title }}</h1>
-            <p class="type-p1 text-pre-line text-break mb-0 {{ 'd-none' if not meme.caption }}" data-meme-caption-text>{{ meme.caption or "" }}</p>
-          </div>
+          <h1 class="type-h3 mb-3 text-break">{{ meme.title }}</h1>
+          {% if meme.caption %}<p class="type-p1 text-pre-line text-break mb-0">{{ meme.caption }}</p>{% endif %}
 
-          {% if is_owner %}
-            {# Shown in place of the title and description while editing (meme_view.ts) #}
-            <form id="meme_edit_form" class="d-none" data-meme-id="{{ meme.id }}" novalidate>
-              <label for="edit_meme_title" class="form-label small text-red mb-1">Title</label>
-              <input type="text" id="edit_meme_title" class="form-control form-control-filled mb-3" maxlength="{{ title_max_length }}" required>
-
-              <label for="edit_meme_caption" class="form-label small text-red mb-1">Description</label>
-              <textarea id="edit_meme_caption" class="form-control form-control-filled mb-3" rows="3" maxlength="{{ caption_max_length }}"></textarea>
-
-              <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
-                <span class="small text-red me-auto d-none" role="alert" data-edit-error></span>
-                <button type="button" class="btn btn-edit-cancel" data-edit-cancel>Cancel</button>
-                <button type="submit" class="btn btn-d4m btn-comment">Save</button>
-              </div>
-            </form>
-          {% endif %}
         </div>
       </div>
 
+      {# The author can reopen the meme in the editor #}
       {% if is_owner %}
         <div class="text-end mt-3">
-          <button type="button" id="edit_meme_button" class="btn btn-d4m btn-sm d-inline-flex align-items-center gap-1">
+          <a id="edit_meme_button" class="btn btn-d4m btn-sm d-inline-flex align-items-center gap-1" href="{{ url_for('core.get_edit_meme', meme_id = meme.id) }}">
             <span class="material-symbols-outlined icon-sm" aria-hidden="true">edit</span>Edit
-          </button>
+          </a>
         </div>
       {% endif %}
     </div>

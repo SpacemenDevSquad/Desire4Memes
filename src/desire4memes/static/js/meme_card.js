@@ -67,7 +67,7 @@ export function setUpLikeToggle(button, url, label, loginURL) {
     });
 }
 const FALLBACK_SIZE = { width: 800, height: 450 };
-function toFabricObject(fabric) {
+export function toFabricObject(fabric) {
     if (fabric === null)
         return null;
     if (typeof fabric !== "string")
@@ -79,7 +79,7 @@ function toFabricObject(fabric) {
         return null;
     }
 }
-function memeSize(json, canvas) {
+export function memeSize(json, canvas) {
     if (typeof json.width === "number" && typeof json.height === "number") {
         return { width: json.width, height: json.height };
     }

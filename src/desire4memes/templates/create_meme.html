@@ -1,12 +1,18 @@
 {% extends "base.html" %}
 
-{% block title %}Create a Meme | Desire4Memes{% endblock %}
+{#
+  The meme editor, for /create and /edit/<id>.
+  Editing: edit_meme (the Meme) and edit_meme_json ({ id, fabric }) are set; the saved meme is
+  loaded onto the canvas and the dialog starts with its title and description.
+#}
+{% block title %}{{ "Edit Meme" if edit_meme else "Create a Meme" }} | Desire4Memes{% endblock %}
 
 {% block head %}
   {# Import map tells the browser where to find bare module specifiers #}
   <script type="importmap">
     {
       "imports": {
+        "zod": "https://cdn.jsdelivr.net/npm/zod@4.6.7/+esm",
         "fabric": "https://cdn.jsdelivr.net/npm/fabric@7.4.0/dist/index.min.mjs"
       }
     }
@@ -29,8 +35,13 @@
       <div class="meme-frame d-inline-block position-relative">
         <canvas id="meme"></canvas>
         <div id="canvas_hint" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-dark-gray pe-none">
-          <span class="material-symbols-outlined icon-xl mb-2">add_photo_alternate</span>
-          <span>Upload an image to get started</span>
+          {% if edit_meme %}
+            <div class="spinner-border text-red mb-2" aria-hidden="true"></div>
+            <span>Loading your meme…</span>
+          {% else %}
+            <span class="material-symbols-outlined icon-xl mb-2">add_photo_alternate</span>
+            <span>Upload an image to get started</span>
+          {% endif %}
         </div>
       </div>
     </div>
@@ -90,7 +101,11 @@
       <div class="mt-auto text-end">
         <button type="button" id="open_post_dialog" class="btn btn-d4m btn-post d-inline-flex align-items-center gap-2"
                 data-bs-toggle="modal" data-bs-target="#post_dialog" disabled>
-          <span class="material-symbols-outlined">add_circle</span>Post Meme!
+          {% if edit_meme %}
+            <span class="material-symbols-outlined">save</span>Save Changes
+          {% else %}
+            <span class="material-symbols-outlined">add_circle</span>Post Meme!
+          {% endif %}
         </button>
       </div>
     </div>
@@ -99,9 +114,9 @@
   {# Post dialog: title + caption #}
   <div class="modal fade" id="post_dialog" tabindex="-1" aria-labelledby="post_dialog_title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-      <form id="post_form" class="modal-content modal-d4m" novalidate>
+      <form id="post_form" class="modal-content modal-d4m" novalidate {% if edit_meme %}data-meme-id="{{ edit_meme.id }}"{% endif %}>
         <div class="modal-header border-0 px-4 pt-4 pb-0">
-          <h1 class="modal-title h3 fw-bold" id="post_dialog_title">Post your meme</h1>
+          <h1 class="modal-title h3 fw-bold" id="post_dialog_title">{{ "Edit your meme" if edit_meme else "Post your meme" }}</h1>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
 
@@ -110,26 +125,35 @@
             <label for="post_title" class="visually-hidden">Title</label>
             <div class="input-group input-group-underline">
               <span class="input-group-text" aria-hidden="true"><span class="material-symbols-outlined">title</span></span>
-              <input type="text" id="post_title" name="title" class="form-control" placeholder="Title" maxlength="64" required>
+              <input type="text" id="post_title" name="title" class="form-control" placeholder="Title" maxlength="{{ title_max_length }}" required
+                     {% if edit_meme %}value="{{ edit_meme.title }}"{% endif %}>
             </div>
             <div class="invalid-feedback">Give your meme a title.</div>
           </div>
 
           <label for="post_caption" class="form-label small text-red">Description</label>
-          <textarea id="post_caption" name="caption" class="form-control" rows="3" maxlength="128"
-                    placeholder="A fantastic description for a fantastic meme"></textarea>
+          <textarea id="post_caption" name="caption" class="form-control" rows="3" maxlength="{{ caption_max_length }}"
+                    placeholder="A fantastic description for a fantastic meme">{{ edit_meme.caption or "" if edit_meme }}</textarea>
 
-          <p class="text-red small mt-3 mb-0 d-none" data-post-error>Something went wrong posting your meme. Try again.</p>
+          <p class="text-red small mt-3 mb-0 d-none" data-post-error>Something went wrong {{ "saving" if edit_meme else "posting" }} your meme. Try again.</p>
         </div>
 
         <div class="modal-footer border-0 px-4 pb-4">
           <button type="submit" class="btn btn-d4m d-inline-flex align-items-center gap-2">
-            <span class="material-symbols-outlined">add_circle</span>Post Meme!
+            {% if edit_meme %}
+              <span class="material-symbols-outlined">save</span>Save Changes
+            {% else %}
+              <span class="material-symbols-outlined">add_circle</span>Post Meme!
+            {% endif %}
           </button>
         </div>
       </form>
     </div>
   </div>
 
+  {% if edit_meme %}
+    {# The saved meme, for create_meme.ts to load onto the canvas #}
+    <script type="application/json" id="edit_meme_data">{{ edit_meme_json | tojson }}</script>
+  {% endif %}
   <script type="module" src="{{ url_for('static', filename='js/create_meme.js') }}"></script>
 {% endblock %}

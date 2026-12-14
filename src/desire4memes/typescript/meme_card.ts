@@ -92,7 +92,7 @@ export function setUpLikeToggle(button: HTMLButtonElement, url: string, label: s
 
 const FALLBACK_SIZE = { width: 800, height: 450 };
 
-function toFabricObject(fabric: Meme["fabric"]): Record<string, unknown> | null {
+export function toFabricObject(fabric: Meme["fabric"]): Record<string, unknown> | null {
     if (fabric === null) return null;
     if (typeof fabric !== "string") return fabric;
     try { return JSON.parse(fabric) as Record<string, unknown>; }
@@ -102,7 +102,7 @@ function toFabricObject(fabric: Meme["fabric"]): Record<string, unknown> | null 
 // Canvas size is not part of Fabric's toJSON(). Prefer an explicit
 // width/height if the editor saved one, otherwise use the background
 // image's on-canvas size (the editor scales it to fill the canvas).
-function memeSize(json: Record<string, unknown>, canvas: StaticCanvas): { width: number, height: number } {
+export function memeSize(json: Record<string, unknown>, canvas: StaticCanvas): { width: number, height: number } {
     if (typeof json.width === "number" && typeof json.height === "number") {
         return { width: json.width, height: json.height };
     }

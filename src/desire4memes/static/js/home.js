@@ -1,11 +1,7 @@
 import { MemeIndexSchema, Masonry, renderMemeImage, createMemeCard } from "./meme_card.js";
-const FEED_URL = {
-    trending: null,
-    recent: (before) => before === null ? "/api/newest" : `/api/newest?before=${before}`,
-    popular: null
-};
+const SEARCH_DELAY = 300;
 let masonry;
-let order = "recent";
+let query = "";
 let seenIds = new Set();
 let lastId = null;
 let loading = false;
@@ -14,30 +10,62 @@ let feedVersion = 0;
 const elements = {
     feed: null,
     spinner: null,
-    sentinel: null
+    sentinel: null,
+    empty: null
 };
+function feedURL(before) {
+    const params = new URLSearchParams();
+    if (before !== null)
+        params.set("before", String(before));
+    if (query !== "")
+        params.set("q", query);
+    const search = params.toString();
+    return search === "" ? "/api/newest" : `/api/newest?${search}`;
+}
 async function fetchMemes(url) {
-    const response = await fetch(url);
-    if (!response.ok) {
-        console.error(`HTTP ${response.status} ${response.statusText}`);
+    try {
+        const response = await fetch(url);
+        if (!response.ok) {
+            console.error(`HTTP ${response.status} ${response.statusText}`);
+            return null;
+        }
+        const json = await response.json();
+        const result = MemeIndexSchema.safeParse(json);
+        if (!result.success) {
+            console.error("Error: " + result.error);
+            return null;
+        }
+        return result.data;
+    }
+    catch (error) {
+        console.error("Error loading memes:", error);
         return null;
     }
-    const json = await response.json();
-    const result = MemeIndexSchema.safeParse(json);
-    if (!result.success) {
-        console.error("Error: " + result.error);
-        return null;
-    }
-    return result.data;
+}
+function showEmptyState() {
+    const empty = elements.empty;
+    if (!empty)
+        return;
+    const isEmpty = exhausted && masonry.size === 0;
+    empty.classList.toggle("d-none", !isEmpty);
+    if (!isEmpty)
+        return;
+    const title = empty.querySelector("[data-empty-title]");
+    const text = empty.querySelector("[data-empty-text]");
+    if (title)
+        title.textContent = query === "" ? "No memes yet" : "No memes found";
+    if (text)
+        text.textContent = query === ""
+            ? "Be the first to post one!"
+            : `Nothing matches “${query}”. Try different words.`;
 }
 async function loadNextPage() {
-    const urlFor = FEED_URL[order];
-    if (loading || exhausted || urlFor === null)
+    if (loading || exhausted)
         return;
     loading = true;
     const version = feedVersion;
     elements.spinner?.classList.remove("d-none");
-    const index = await fetchMemes(urlFor(lastId));
+    const index = await fetchMemes(feedURL(lastId));
     if (version !== feedVersion)
         return;
     const fresh = (index?.data ?? []).filter(meme => !seenIds.has(meme.id));
@@ -54,6 +82,7 @@ async function loadNextPage() {
     }
     elements.spinner?.classList.add("d-none");
     loading = false;
+    showEmptyState();
     if (!exhausted && sentinelNearViewport())
         loadNextPage();
 }
@@ -62,35 +91,49 @@ function sentinelNearViewport() {
         return false;
     return elements.sentinel.getBoundingClientRect().top < window.innerHeight + 400;
 }
-function switchOrder(next) {
-    order = next;
+function search(next) {
+    next = next.trim();
+    if (next === query)
+        return;
+    query = next;
     feedVersion++;
     seenIds = new Set();
     lastId = null;
     loading = false;
     exhausted = false;
     masonry.clear();
+    elements.empty?.classList.add("d-none");
     elements.spinner?.classList.add("d-none");
-    if (FEED_URL[order] !== null)
-        loadNextPage();
+    const url = new URL(window.location.href);
+    if (query === "")
+        url.searchParams.delete("q");
+    else
+        url.searchParams.set("q", query);
+    history.replaceState(null, "", url);
+    loadNextPage();
 }
 document.addEventListener("DOMContentLoaded", () => {
     elements.feed = document.getElementById("meme_feed");
     elements.spinner = document.getElementById("feed_spinner");
     elements.sentinel = document.getElementById("feed_sentinel");
+    elements.empty = document.getElementById("feed_empty");
     if (!(elements.feed instanceof HTMLElement)) {
         console.error("Error: Cannot find meme feed");
         return;
     }
     masonry = new Masonry(elements.feed);
-    document.querySelectorAll("input[name='feed_order']").forEach(radio => {
-        radio.addEventListener("change", () => { if (radio.checked)
-            switchOrder(radio.value); });
-    });
-    const search = document.getElementById("feed_search");
-    if (search instanceof HTMLFormElement) {
-        search.addEventListener("submit", (event) => {
+    const form = document.getElementById("feed_search");
+    const input = document.getElementById("feed_search_input");
+    if (form instanceof HTMLFormElement && input instanceof HTMLInputElement) {
+        let timer;
+        form.addEventListener("submit", (event) => {
             event.preventDefault();
+            window.clearTimeout(timer);
+            search(input.value);
+        });
+        input.addEventListener("input", () => {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => search(input.value), SEARCH_DELAY);
         });
     }
     if (elements.sentinel instanceof HTMLElement) {
@@ -100,5 +143,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }, { rootMargin: "400px 0px" });
         observer.observe(elements.sentinel);
     }
-    switchOrder(order);
+    query = input instanceof HTMLInputElement ? input.value.trim() : "";
+    loadNextPage();
 });

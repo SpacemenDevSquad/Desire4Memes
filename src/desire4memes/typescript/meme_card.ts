@@ -252,7 +252,8 @@ export async function createMemeCard(meme: Meme, imageURL: string | null, loginU
     if (meme.created_at) header.appendChild(postedTime(meme.created_at));
 
     const footer = el("div", ["d-flex", "align-items-end", "gap-3", "px-2", "pb-2"]);
-    footer.appendChild(el("p", ["meme-card-caption", "flex-grow-1", "mb-0"], meme.caption ?? ""));
+    // The title shows on hover (the description is on the meme's own page)
+    footer.appendChild(el("p", ["meme-card-caption", "flex-grow-1", "mb-0"], meme.title));
     footer.appendChild(likeButton(meme, loginURL));
     footer.appendChild(stat("chat", compactCount(meme.comment_count), "comments"));
 

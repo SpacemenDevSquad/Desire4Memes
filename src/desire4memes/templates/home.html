@@ -19,29 +19,17 @@
 {% block footer %}{% endblock %}
 
 {% block content %}
-  {# Toolbar: feed tabs + search #}
-  <div class="row g-4 align-items-end mb-4">
-    <div class="col-12 col-md-5 col-lg-4">
-      <div class="btn-group btn-group-segmented w-100" role="group" aria-label="Sort memes">
-        <input type="radio" class="btn-check" name="feed_order" id="order_trending" value="trending" autocomplete="off">
-        <label class="btn" for="order_trending">Trending</label>
-
-        <input type="radio" class="btn-check" name="feed_order" id="order_recent" value="recent" autocomplete="off" checked>
-        <label class="btn" for="order_recent">Recent</label>
-
-        <input type="radio" class="btn-check" name="feed_order" id="order_popular" value="popular" autocomplete="off">
-        <label class="btn" for="order_popular">Popular</label>
-      </div>
-    </div>
-
-    <div class="col-12 col-md-7 col-lg-6 offset-lg-2">
+  {# Search: titles, descriptions and the text on each meme (newest first) #}
+  <div class="row mb-4">
+    <div class="col-12 col-md-7 col-lg-5">
       <form id="feed_search" role="search">
         <label for="feed_search_input" class="visually-hidden">Search</label>
         <div class="input-group input-group-underline input-group-search">
           <span class="input-group-text" aria-hidden="true">
             <span class="material-symbols-outlined icon-search">search</span>
           </span>
-          <input type="search" id="feed_search_input" class="form-control" placeholder="Search" autocomplete="off">
+          <input type="search" id="feed_search_input" name="q" class="form-control" placeholder="Search" autocomplete="off"
+                 maxlength="{{ search_max_length }}" value="{{ request.args.get('q', '') }}">
         </div>
       </form>
     </div>
@@ -54,6 +42,13 @@
     <div class="col-sm-6 col-lg-3 d-none d-sm-flex flex-column gap-3" data-masonry-column></div>
     <div class="col-lg-3 d-none d-lg-flex flex-column gap-3" data-masonry-column></div>
     <div class="col-lg-3 d-none d-lg-flex flex-column gap-3" data-masonry-column></div>
+  </div>
+
+  {# Shown when a search (or the site) has no memes #}
+  <div id="feed_empty" class="text-center py-5 d-none">
+    <span class="material-symbols-outlined icon-xl text-red d-block mb-3" aria-hidden="true">search_off</span>
+    <h2 class="h5 fw-bold" data-empty-title>No memes found</h2>
+    <p class="mb-0" data-empty-text></p>
   </div>
 
   {# Loading indicator / infinite scroll trigger #}

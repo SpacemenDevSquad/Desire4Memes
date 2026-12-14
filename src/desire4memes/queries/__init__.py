@@ -1,4 +1,4 @@
-from desire4memes.queries.feed import get_recent_memes, get_recent_memes_with_start, get_oldest_memes, get_oldest_memes_with_start
+from desire4memes.queries.feed import get_recent_memes, get_recent_memes_with_start, get_oldest_memes, get_oldest_memes_with_start, search_memes, SEARCH_MAX_LENGTH
 from desire4memes.queries.user import get_user, get_user_memes
 from desire4memes.queries.social import (
     set_meme_like, set_comment_like, has_liked_meme, liked_meme_ids, liked_comment_ids,

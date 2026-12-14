@@ -1,8 +1,23 @@
 from flask_wtf import FlaskForm
 from wtforms.fields import StringField, SubmitField, PasswordField
-from wtforms.validators import DataRequired, EqualTo, Email, Length
+from wtforms.validators import DataRequired, EqualTo, Email, Length, ValidationError
+from sqlalchemy import Select
+
+from desire4memes.extensions import db
+from desire4memes.models import User
+from desire4memes.queries.user import get_user
 
 # Error messages are written to be shown to the user as-is (see flash_form_errors in routes/auth.py)
+
+# Validators
+
+def isGCCEmail(email: str):
+    return "@gcc.edu" in email.lower()
+
+def emailInDatabase(email: str):
+    return get_user(email) != None
+
+# Forms
 
 class SignUpForm(FlaskForm):
     username = StringField("Email", validators = [

@@ -587,3 +587,24 @@ a.settings-nav-link:hover { color: var(--red); }
    --------------------------------------------------------------- */
 .verify-banner { font-size: 0.875rem; }
 .verify-banner a:hover { color: var(--light); text-decoration-thickness: 2px; }
+
+
+/* ---------------------------------------------------------------
+   Editing memes and comments (meme page)
+   --------------------------------------------------------------- */
+/* Pencil beside your own comments: bare icon, red on hover */
+.btn-edit {
+  --bs-btn-border-width: 0;
+  --bs-btn-color: var(--dark-gray);
+  --bs-btn-hover-color: var(--red);
+  --bs-btn-active-color: var(--red);
+  line-height: 1;
+}
+/* Cancel next to Save: plain text in the button font */
+.btn-edit-cancel {
+  --bs-btn-border-width: 0;
+  --bs-btn-color: var(--dark);
+  --bs-btn-hover-color: var(--red);
+  --bs-btn-active-color: var(--red);
+  --bs-btn-font-family: var(--font-mono);
+}

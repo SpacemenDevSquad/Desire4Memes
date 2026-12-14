@@ -47,6 +47,33 @@ const CommentIndexSchema = z.object({
     data: z.array(CommentSchema)
 });
 const ErrorSchema = z.object({ error: z.string() });
+async function sendPatch(url, body, fallbackError) {
+    try {
+        const response = await fetch(url, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        const json = await response.json().catch(() => null);
+        if (response.ok)
+            return { ok: true, body: json };
+        const error = ErrorSchema.safeParse(json);
+        return { ok: false, error: error.success ? error.data.error : fallbackError };
+    }
+    catch (error) {
+        console.error("Error saving edit:", error);
+        return { ok: false, error: fallbackError };
+    }
+}
+function errorDisplay(form) {
+    const note = form.querySelector("[data-edit-error]");
+    return (message) => {
+        if (!note)
+            return;
+        note.textContent = message ?? "";
+        note.classList.toggle("d-none", message === null);
+    };
+}
 function setUpLikeButton() {
     const button = document.getElementById("like_button");
     if (!(button instanceof HTMLButtonElement))
@@ -55,7 +82,60 @@ function setUpLikeButton() {
     showLiked(button, button.getAttribute("aria-pressed") === "true", count, "meme");
     setUpLikeToggle(button, `/api/meme/${button.dataset.memeId}/like`, "meme", button.dataset.loginUrl);
 }
-function createCommentCard(comment, loginURL) {
+function setUpCommentEditing(card, comment) {
+    const button = card.querySelector("[data-comment-edit]");
+    const form = card.querySelector("[data-comment-edit-form]");
+    const text = card.querySelector("[data-comment-text]");
+    const textarea = form?.querySelector("textarea");
+    const submit = form?.querySelector("button[type=submit]");
+    if (!button || !form || !text || !textarea || !submit)
+        return;
+    const showError = errorDisplay(form);
+    const textareaID = `edit_comment_${comment.id}`;
+    textarea.id = textareaID;
+    form.querySelector("label")?.setAttribute("for", textareaID);
+    button.classList.remove("d-none");
+    const setEditing = (editing) => {
+        text.classList.toggle("d-none", editing);
+        form.classList.toggle("d-none", !editing);
+        button.classList.toggle("d-none", editing);
+        showError(null);
+        if (editing) {
+            textarea.value = text.textContent ?? "";
+            textarea.focus();
+        }
+        else
+            button.focus();
+    };
+    button.addEventListener("click", () => setEditing(true));
+    form.querySelector("[data-edit-cancel]")?.addEventListener("click", () => setEditing(false));
+    form.addEventListener("keydown", (event) => { if (event.key === "Escape")
+        setEditing(false); });
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const value = textarea.value.trim();
+        if (value === "") {
+            showError("Comment can't be empty.");
+            return;
+        }
+        submit.disabled = true;
+        const result = await sendPatch(`/api/comment/${comment.id}`, { text: value }, "Your comment couldn't be saved. Please try again.");
+        submit.disabled = false;
+        if (!result.ok) {
+            showError(result.error);
+            return;
+        }
+        const saved = CommentSchema.safeParse(result.body);
+        if (!saved.success) {
+            console.error("Error: " + saved.error);
+            showError("Saved, but couldn't be shown. Please reload the page.");
+            return;
+        }
+        text.textContent = saved.data.text;
+        setEditing(false);
+    });
+}
+function createCommentCard(comment, loginURL, currentUser) {
     const template = document.getElementById("comment_template");
     if (!(template instanceof HTMLTemplateElement)) {
         console.error("Error: Cannot find comment template");
@@ -77,11 +157,14 @@ function createCommentCard(comment, loginURL) {
     const like = card.querySelector("[data-comment-like]");
     showLiked(like, comment.liked, comment.like_count, `comment by ${name}`);
     setUpLikeToggle(like, `/api/comment/${comment.id}/like`, `comment by ${name}`, loginURL);
+    if (currentUser !== undefined && comment.user_id === currentUser)
+        setUpCommentEditing(card, comment);
     return card;
 }
 function showComments(list, comments, position) {
     const loginURL = list.dataset.loginUrl;
-    const cards = comments.map(c => createCommentCard(c, loginURL)).filter((c) => c !== null);
+    const currentUser = list.dataset.currentUser;
+    const cards = comments.map(c => createCommentCard(c, loginURL, currentUser)).filter((c) => c !== null);
     if (cards.length === 0)
         return;
     list.querySelector("[data-comment-empty]")?.classList.add("d-none");

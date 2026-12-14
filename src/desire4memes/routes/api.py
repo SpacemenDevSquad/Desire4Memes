@@ -6,7 +6,7 @@ from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 
 from desire4memes.authentication.mailing import verified_required
-from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, as_utc
+from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH, as_utc
 from desire4memes.extensions import db
 from desire4memes.queries import (
     get_recent_memes, get_oldest_memes, get_recent_memes_with_start, get_user, get_user_memes,
@@ -167,3 +167,74 @@ def api_follow_user(username: str):
         "following": is_following(current_user.username, username),
         "follower_count": get_follower_count(username)
     })
+
+
+# ---------------------------------------------------------------
+# Editing: only the author can change their meme (title, caption, and the image from /edit/<id>)
+# or their comment's text.
+# PATCH with a JSON body (a form on another site can't send one); the response carries the saved values.
+# ---------------------------------------------------------------
+
+def json_body() -> dict | None:
+    if not request.is_json:
+        return None
+    data = request.get_json(silent = True)
+    return data if isinstance(data, dict) else None
+
+@api_bp.patch("/api/meme/<int:meme_id>")
+@login_required
+@verified_required
+def api_edit_meme(meme_id: int):
+    data = json_body()
+    if data is None:
+        return jsonify({ "error": "Expected a JSON body." }), 415
+
+    meme: Meme = db.get_or_404(Meme, meme_id)
+    if meme.user_id != current_user.username:
+        return jsonify({ "error": "You can only edit your own memes." }), 403
+
+    title = data.get("title")
+    caption = data.get("caption", "")
+    fabric = data.get("fabric")             # optional: the edited image, from /edit/<id>
+    if not isinstance(title, str) or not title.strip():
+        return jsonify({ "error": "Give your meme a title." }), 422
+    if fabric is not None and not isinstance(fabric, dict):
+        return jsonify({ "error": "The meme image is invalid." }), 422
+    if not isinstance(caption, str):
+        return jsonify({ "error": "The description must be text." }), 422
+    title, caption = title.strip(), caption.strip()
+    if len(title) > MEME_TITLE_MAX_LENGTH:
+        return jsonify({ "error": f"Title must be at most {MEME_TITLE_MAX_LENGTH} characters." }), 422
+    if len(caption) > MEME_CAPTION_MAX_LENGTH:
+        return jsonify({ "error": f"Description must be at most {MEME_CAPTION_MAX_LENGTH} characters." }), 422
+
+    meme.title = title
+    meme.caption = caption or None
+    if fabric is not None:
+        meme.fabric = fabric
+    db.session.commit()
+    return jsonify({ "id": meme.id, "title": meme.title, "caption": meme.caption })
+
+@api_bp.patch("/api/comment/<int:comment_id>")
+@login_required
+@verified_required
+def api_edit_comment(comment_id: int):
+    data = json_body()
+    if data is None:
+        return jsonify({ "error": "Expected a JSON body." }), 415
+
+    comment: Comment = db.get_or_404(Comment, comment_id)
+    if comment.user_id != current_user.username:
+        return jsonify({ "error": "You can only edit your own comments." }), 403
+
+    text = data.get("text")
+    if not isinstance(text, str) or not text.strip():
+        return jsonify({ "error": "Comment can't be empty." }), 422
+    text = text.strip()
+    if len(text) > COMMENT_MAX_LENGTH:
+        return jsonify({ "error": f"Comment must be at most {COMMENT_MAX_LENGTH} characters." }), 422
+
+    comment.text = text
+    db.session.commit()
+    liked: bool = comment.id in liked_comment_ids([comment.id], current_user.username)
+    return jsonify(comment_to_json(comment, liked))

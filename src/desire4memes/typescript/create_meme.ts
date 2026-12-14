@@ -1,4 +1,5 @@
 import { Canvas, FabricImage, FabricObject, PencilBrush, Textbox, TPointerEventInfo, TPointerEvent } from "fabric";
+import { Meme, toFabricObject, memeSize } from "./meme_card.js";
 
 // ---------------------------------------------------------------
 // Canvas sizing
@@ -98,6 +99,40 @@ async function setBackground(file: File) {
     } catch (error) {
         console.error("Error loading uploaded image:", error);
         showError("That image couldn't be loaded. Try a PNG, JPEG, GIF or WebP file.");
+    }
+}
+
+// ---------------------------------------------------------------
+// Editing a posted meme (/edit/<id>): load it back onto the canvas
+// ---------------------------------------------------------------
+
+async function loadSavedMeme() {
+    const script = document.getElementById("edit_meme_data");
+    if (!(script instanceof HTMLScriptElement)) return;   // /create: nothing to load
+
+    const hint = document.getElementById("canvas_hint");
+    try {
+        const saved = JSON.parse(script.textContent ?? "null") as { fabric?: Meme["fabric"] } | null;
+        const json = toFabricObject(saved?.fabric ?? null);
+        if (json === null) throw new Error("No saved canvas");
+
+        await canvas.loadFromJSON(json);
+        const { width, height } = memeSize(json, canvas);
+        setLogicalSize(width, height);
+
+        // Same rules as a freshly built meme: the background can't be picked up,
+        // and text / drawings follow the current tool.
+        canvas.backgroundImage?.set({ selectable: false, evented: false });
+        canvas.forEachObject(applyToolTo);
+        canvas.requestRenderAll();
+
+        hasBackground = true;
+        hint?.classList.add("d-none");
+        updatePostButton();
+    } catch (error) {
+        console.error("Error loading the meme to edit:", error);
+        hint?.classList.add("d-none");
+        showError("This meme couldn't be loaded into the editor. Upload an image to start over, or go back.");
     }
 }
 
@@ -213,13 +248,40 @@ async function postMeme(event: SubmitEvent) {
     // size, which Fabric's toJSON() leaves out. The feed reads both.
     const fabric_json = { ...canvas.toJSON(), width: size.width, height: size.height };
 
+    const title = String(data.get("title") ?? "").trim();
+    const caption = String(data.get("caption") ?? "").trim();
+    const feedback = form.querySelector("[data-post-error]");
+
+    // Editing: save over the existing meme, then go back to it
+    const memeID = form.dataset.memeId;
+    if (memeID !== undefined) {
+        try {
+            const response = await fetch(`/api/meme/${memeID}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title, caption, fabric: fabric_json })
+            });
+            if (response.ok) { window.location.href = `/meme/${memeID}`; return; }
+
+            const body: unknown = await response.json().catch(() => null);
+            const message = (body !== null && typeof body === "object" && "error" in body && typeof body.error === "string") ? body.error : null;
+            if (feedback && message) feedback.textContent = message;
+            throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        } catch (error) {
+            console.error("Error saving meme:", error);
+            feedback?.classList.remove("d-none");
+            if (submit) submit.disabled = false;
+        }
+        return;
+    }
+
     try {
         const response = await fetch("/api/create", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                title: String(data.get("title") ?? "").trim(),
-                caption: String(data.get("caption") ?? "").trim(),
+                title,
+                caption,
                 fabric: fabric_json
             })
         });
@@ -228,7 +290,6 @@ async function postMeme(event: SubmitEvent) {
         window.location.href = response.url;
     } catch (error) {
         console.error("Error posting meme:", error);
-        const feedback = form.querySelector("[data-post-error]");
         feedback?.classList.remove("d-none");
         if (submit) submit.disabled = false;
     }
@@ -305,4 +366,6 @@ document.addEventListener("DOMContentLoaded", () => {
     setLogicalSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height);
     setTool("select");
     updatePostButton();
+
+    loadSavedMeme();
 });

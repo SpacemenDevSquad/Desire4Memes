@@ -26,10 +26,10 @@ class SignUpForm(FlaskForm):
     ])
 
     def validate_username(self, field):
-        if not isGCCEmail(field):
+        if not isGCCEmail(field.data):
             raise ValidationError("Not a valid GCC email")
 
-        if emailInDatabase(field):
+        if emailInDatabase(field.data):
             raise ValidationError("Email already exists in database")
 
     password = PasswordField("Password", validators = [

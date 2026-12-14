@@ -20,6 +20,10 @@ def create_app(config: Any = None):
     from desire4memes.extensions import lm, InitializeLoginManager
     InitializeLoginManager(lm, app)
 
+    # Setup mail
+    from desire4memes.extensions import mail
+    mail.init_app(app)
+    
     # Register Routes
     from desire4memes.routes import register_routes
     register_routes(app)

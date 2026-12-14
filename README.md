@@ -7,9 +7,11 @@ COMP 422 final project: a Flask site for making, sharing, liking and commenting 
 Requires Docker with Compose (Docker Desktop, or Docker Engine with the compose plugin).
 
 ```bash
-cp .env.example .env      # optional: edit settings (see below)
+cp .env.example .env      # then fill in MAIL_USERNAME and MAIL_PASSWORD (required)
 docker compose up -d --build
 ```
+
+> **Required:** `MAIL_USERNAME` and `MAIL_PASSWORD` must be set in `.env`. Without them, every `docker compose` command stops with an error naming the missing setting.
 
 The site is then at <http://localhost:8000> (or the `HOST_PORT` you chose).
 
@@ -23,7 +25,16 @@ docker compose up -d --build  # rebuild after code changes
 
 ### Settings (`.env`)
 
-`docker-compose.yml` reads these from a `.env` file in the project root. Every one is optional; leave a setting out to use its default. `.env.example` lists them all with explanations.
+`docker-compose.yml` reads these from a `.env` file in the project root. `.env.example` lists them all with explanations.
+
+**Required.** These have no default. Compose won't run until both are set, and the app won't start without them.
+
+| Setting | What it does |
+|---|---|
+| `MAIL_USERNAME` | **Required.** Email account the site sends mail from, for example `you@gmail.com`. |
+| `MAIL_PASSWORD` | **Required.** Password for that account. For Gmail and most other providers, use an app password, not the normal account password. If it contains a `$`, wrap it in single quotes in `.env`. |
+
+**Optional.** Leave a setting out to use its default.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -42,7 +53,7 @@ docker compose up -d --build  # rebuild after code changes
 | `container_name` | `desire4memes` | Fixed container name, for `docker logs desire4memes` etc. |
 | `restart` | `unless-stopped` | Restarts the container after a crash or reboot, unless you stopped it yourself. |
 | `ports` | `${HOST_PORT}:8000` | Publishes the site on the host. |
-| `environment` | `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `WEB_CONCURRENCY` | Passes the settings above into the container. |
+| `environment` | `MAIL_USERNAME`, `MAIL_PASSWORD`, `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `WEB_CONCURRENCY` | Passes the settings above into the container. The two `MAIL_*` settings use `${...:?message}`, so Compose stops with that message when either is missing or empty. |
 | `volumes` | `desire4memes-data:/data` | Named volume holding everything that must survive rebuilds (see below). |
 
 ### Data and backups
@@ -84,4 +95,13 @@ npx tsc                                  # compile TypeScript to static/js
 cd src && flask --app desire4memes.wsgi run --debug
 ```
 
-On first run, `data.db`, `pepper.bin` and `.appenv` (with a generated `SECRET_KEY`) are created in the project root. All three are git-ignored. To keep them elsewhere, set `DESIRE4MEMES_DATA_DIR` to another folder.
+**Required before the first run:** create `.appenv` in the project root with the mail settings. The app refuses to start without them.
+
+```bash
+MAIL_USERNAME=you@gmail.com
+MAIL_PASSWORD=your-app-password
+```
+
+Environment variables with the same names take priority over `.appenv`.
+
+On first run, `data.db` and `pepper.bin` are created in the project root, and a generated `SECRET_KEY` is added to `.appenv`. All three are git-ignored. To keep them elsewhere, set `DESIRE4MEMES_DATA_DIR` to another folder.

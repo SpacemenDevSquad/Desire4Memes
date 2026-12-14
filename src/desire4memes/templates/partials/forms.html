@@ -23,13 +23,19 @@
 </div>
 {% endmacro %}
 
-{# Flashed messages as compact Bootstrap alerts #}
+{# Flashed messages as compact Bootstrap alerts: flash(msg, "success") is green, anything else a red error #}
 {% macro flash_messages() %}
-{% with messages = get_flashed_messages() %}
-  {% for message in messages %}
-    <div class="alert bg-red text-cream border-0 py-2 small d-flex align-items-center gap-2" role="alert">
-      <span class="material-symbols-outlined icon-sm">error</span>{{ message }}
-    </div>
+{% with messages = get_flashed_messages(with_categories = true) %}
+  {% for category, message in messages %}
+    {% if category == "success" %}
+      <div class="alert bg-green text-ink border-0 py-2 small d-flex align-items-center gap-2" role="status">
+        <span class="material-symbols-outlined icon-sm">check_circle</span>{{ message }}
+      </div>
+    {% else %}
+      <div class="alert bg-red text-cream border-0 py-2 small d-flex align-items-center gap-2" role="alert">
+        <span class="material-symbols-outlined icon-sm">error</span>{{ message }}
+      </div>
+    {% endif %}
   {% endfor %}
 {% endwith %}
 {% endmacro %}

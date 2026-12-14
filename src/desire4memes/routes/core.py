@@ -5,6 +5,7 @@ from desire4memes.authentication.mailing import verified_required
 from desire4memes.routes import is_logged_in
 from desire4memes.extensions import db
 from desire4memes.models import Meme, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH
+from desire4memes.forms import ChangeEmailForm
 from desire4memes.queries import get_user, has_liked_meme, is_following, get_follower_count, SEARCH_MAX_LENGTH
 
 core_bp = Blueprint("core", __name__)
@@ -56,8 +57,8 @@ def get_user_profile(username: str):
 @core_bp.get("/settings")
 @login_required
 def get_settings():
-    # Visual only for now: changing email/password, 2FA and notifications aren't wired up
-    return render_template("settings.html", user = current_user)
+    return render_template("settings.html", user = current_user, email_form = ChangeEmailForm(),
+                           verification_on = bool(current_app.config.get("MAIL_VERIFICATION", True)))
 
 @core_bp.get("/create")
 @login_required

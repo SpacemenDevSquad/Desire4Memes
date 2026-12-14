@@ -5,11 +5,11 @@ from flask import render_template, flash, redirect, url_for, Blueprint, request,
 from sqlalchemy.exc import IntegrityError
 from flask_login import login_user, logout_user, login_required, current_user, AnonymousUserMixin
 
-from desire4memes.forms import SignUpForm, LoginForm, ResendVerificationForm
+from desire4memes.forms import SignUpForm, LoginForm, ResendVerificationForm, ChangeEmailForm
 from desire4memes.authentication.mailing import send_verification_email, read_verification_token, needs_verification
 from desire4memes.extensions import db, hasher
 from desire4memes.models import User
-from desire4memes.queries import get_user
+from desire4memes.queries import get_user, email_taken_by_other, change_user_email
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -190,3 +190,51 @@ def get_verify_email(token: str):
         db.session.commit()
 
     return render_template("verify_email.html", user = signed_in_user(), verified = True)
+
+
+# ---------------------------------------------------------------
+# Account settings: changing the email
+# ---------------------------------------------------------------
+
+@auth_bp.post("/settings/email")
+@login_required
+def post_change_email():
+    """
+    Move the account to a new email: refused if another account already uses it.
+    The new email starts unverified, and a verification link is sent to it.
+    """
+    user: User = cast(User, current_user)
+    settings_page = redirect(url_for("core.get_settings"))
+
+    form = ChangeEmailForm()
+    if not form.validate():
+        flash_form_errors(form)
+        return settings_page
+
+    new_email: str = cast(str, form.email.data).strip()
+    if new_email == user.username:
+        flash("That's already your email.")
+        return settings_page
+    if email_taken_by_other(new_email, user.username):
+        flash("That email is already used by another account.")
+        return settings_page
+
+    moved: User | None = change_user_email(user.username, new_email)
+    if moved is None:
+        # Taken between the check above and the change
+        flash("That email is already used by another account.")
+        return settings_page
+
+    # The session still names the old email; sign in again as the moved account
+    login_user(moved)
+    session.pop(RESEND_SESSION_KEY, None)
+
+    if not needs_verification(moved):
+        flash("Your email has been changed.", "success")
+    elif send_verification_email(moved):
+        session[RESEND_SESSION_KEY] = time.time()
+        flash(f"Your email has been changed. We sent a verification link to {new_email}.", "success")
+    else:
+        flash("Your email has been changed, but we couldn't send the verification email. "
+              "Use Resend email on the verification page.")
+    return settings_page

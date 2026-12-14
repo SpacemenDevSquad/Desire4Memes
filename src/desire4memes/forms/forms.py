@@ -42,6 +42,19 @@ class SignUpForm(FlaskForm):
     ])
     submit = SubmitField("Sign Up")
 
+class ChangeEmailForm(FlaskForm):
+    """Settings: the new email. The "already used by someone else" check is in the route."""
+    email = StringField("New email", validators = [
+        DataRequired("Please enter your new email."),
+        Email("Please enter a valid email address."),
+        Length(max = 64, message = "Email must be at most 64 characters."),
+    ])
+    submit = SubmitField("Change Email")
+
+    def validate_email(self, field):
+        if not isGCCEmail(field.data):
+            raise ValidationError("Not a valid GCC email")
+
 class ResendVerificationForm(FlaskForm):
     """No fields: only carries the CSRF token for the "Resend email" button."""
     submit = SubmitField("Resend email")

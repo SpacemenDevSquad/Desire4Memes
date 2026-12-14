@@ -1,15 +1,21 @@
+import time
 from typing import cast
 
-from flask import render_template, flash, redirect, url_for, Blueprint
+from flask import render_template, flash, redirect, url_for, Blueprint, request, session
 from sqlalchemy.exc import IntegrityError
 from flask_login import login_user, logout_user, login_required, current_user, AnonymousUserMixin
 
-from desire4memes.forms import SignUpForm, LoginForm
+from desire4memes.forms import SignUpForm, LoginForm, ResendVerificationForm
+from desire4memes.authentication.mailing import send_verification_email, read_verification_token, needs_verification
 from desire4memes.extensions import db, hasher
 from desire4memes.models import User
 from desire4memes.queries import get_user
 
 auth_bp = Blueprint("auth", __name__)
+
+# Seconds a user must wait between verification emails (stops the button flooding an inbox)
+RESEND_COOLDOWN = 60
+RESEND_SESSION_KEY = "verify_email_sent_at"
 
 def is_logged_in() -> bool:
     return current_user.is_authenticated
@@ -53,7 +59,16 @@ def post_signup_form():
             db.session.commit()
 
             login_user(new_user)
-            return redirect(url_for("core.get_home")), 302
+
+            if not needs_verification(new_user):
+                return redirect(url_for("core.get_home")), 302
+
+            # Send the link and show "Check your email"; if sending fails they can use Resend there
+            if send_verification_email(new_user):
+                session[RESEND_SESSION_KEY] = time.time()
+            else:
+                flash("We couldn't send your verification email. Use Resend email to try again.")
+            return redirect(url_for("auth.get_verify_pending")), 302
         
         except IntegrityError:
             # Same email registered between the check above and the commit
@@ -111,3 +126,67 @@ def post_login_form():
 def get_logout():
     logout_user()
     return redirect(url_for("core.get_home"))
+
+
+# ---------------------------------------------------------------
+# Email verification
+# ---------------------------------------------------------------
+
+def signed_in_user() -> User | None:
+    return cast(User, current_user) if current_user.is_authenticated else None
+
+@auth_bp.get("/verify")
+@login_required
+def get_verify_pending():
+    """ "Check your email": where verified_required and the banner send unverified users """
+    user: User = cast(User, current_user)
+    if not needs_verification(user):
+        return redirect(url_for("core.get_home"))
+
+    return render_template("verify_email.html", user = user, form = ResendVerificationForm(),
+                           sent = request.args.get("sent") == "1")
+
+@auth_bp.post("/verify/resend")
+@login_required
+def post_resend_verification():
+    user: User = cast(User, current_user)
+    if not needs_verification(user):
+        return redirect(url_for("core.get_home"))
+
+    form = ResendVerificationForm()
+    if not form.validate():
+        flash("Your session expired. Please try again.")
+        return redirect(url_for("auth.get_verify_pending"))
+
+    last_sent: float = session.get(RESEND_SESSION_KEY, 0)
+    wait = int(RESEND_COOLDOWN - (time.time() - last_sent))
+    if wait > 0:
+        flash(f"Please wait {wait} seconds before asking for another email.")
+        return redirect(url_for("auth.get_verify_pending"))
+
+    if not send_verification_email(user):
+        flash("We couldn't send your verification email. Please try again later.")
+        return redirect(url_for("auth.get_verify_pending"))
+
+    session[RESEND_SESSION_KEY] = time.time()
+    return redirect(url_for("auth.get_verify_pending", sent = 1))
+
+@auth_bp.get("/verify/<token>")
+def get_verify_email(token: str):
+    """
+    The link in the verification email. Works signed out (people often open it on another
+    device), but never signs anyone in: the link only proves they can read that inbox.
+    """
+    username: str | None = read_verification_token(token)
+    user: User | None = get_user(username) if username is not None else None
+
+    if user is None:
+        # Forged, expired, or the account was deleted since
+        form = ResendVerificationForm() if is_logged_in() else None
+        return render_template("verify_email.html", user = signed_in_user(), form = form, invalid = True), 400
+
+    if not user.email_validated:
+        user.email_validated = True
+        db.session.commit()
+
+    return render_template("verify_email.html", user = signed_in_user(), verified = True)

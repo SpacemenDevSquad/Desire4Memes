@@ -4,7 +4,9 @@ from pathlib import Path
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask import Flask
+from flask_mail import Mail
 from sqlalchemy import event
+
 from desire4memes.authentication import Hasher
 from desire4memes.config import get_data_dir
 
@@ -57,3 +59,7 @@ with open(pep_file, 'rb') as fin:
     pepper_key = fin.read()
 
 hasher = Hasher(pepper_key = pepper_key)
+
+# Flask mail
+
+mail = Mail()

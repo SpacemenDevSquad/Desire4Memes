@@ -72,6 +72,7 @@ class User(UserMixin, db.Model):
     username: Mapped[str] = mapped_column(String(64), primary_key = True)
     password: Mapped[bytes] = mapped_column(LargeBinary, nullable = False)
     is_admin: Mapped[bool] = mapped_column(Boolean, default = False, nullable = False)
+    email_validated: Mapped[bool] = mapped_column(Boolean, default = False, nullable = False)
     memes: Mapped[list[Meme]] = relationship(lazy = "dynamic")
 
     # Users this user follows, and users following this user (queries; use .count(), .all(), etc.)

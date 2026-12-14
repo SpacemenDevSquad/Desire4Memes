@@ -11,6 +11,7 @@ from desire4memes.extensions import db
 from desire4memes.imgflip import get_templates, ImgflipError
 from desire4memes.queries import (
     get_recent_memes, get_oldest_memes, get_recent_memes_with_start, get_user, get_user_memes,
+    search_memes, SEARCH_MAX_LENGTH,
     set_meme_like, set_comment_like, liked_meme_ids, liked_comment_ids,
     get_meme_comments, add_comment,
     set_follow, is_following, get_follower_count,
@@ -71,13 +72,28 @@ def meme_index(memes: list[Meme]) -> dict:
 
 @api_bp.get("/api/newest")
 def api_get_recent_memes():
-    return jsonify(meme_index(get_recent_memes()))
+    """
+    Newest memes, 10 at a time.
+      ?before=<id>  the next page: memes older than the last one shown
+      ?q=<text>     only memes whose title, caption or canvas text contains every word
+    """
+    before: int | None = request.args.get("before", type = int)
+    query: str = (request.args.get("q") or "").strip()[:SEARCH_MAX_LENGTH]
+
+    if query:
+        memes = search_memes(query, before)
+    elif before is not None:
+        memes = get_recent_memes_with_start(before)
+    else:
+        memes = get_recent_memes()
+    return jsonify(meme_index(memes))
 
 @api_bp.get("/api/user/<username>/memes")
 def api_get_user_memes(username: str):
     if get_user(username) is None:
         return jsonify({ "error": "User not found." }), 404
-    return jsonify(meme_index(get_user_memes(username)))
+    # ?before=<id>: the next 10, older than the last one shown
+    return jsonify(meme_index(get_user_memes(username, request.args.get("before", type = int))))
 
 @api_bp.get("/api/oldest")
 def api_get_oldest_memes():

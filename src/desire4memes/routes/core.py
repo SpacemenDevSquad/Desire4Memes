@@ -5,7 +5,7 @@ from desire4memes.authentication.mailing import verified_required
 from desire4memes.routes import is_logged_in
 from desire4memes.extensions import db
 from desire4memes.models import Meme, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH
-from desire4memes.queries import get_user, has_liked_meme, is_following, get_follower_count
+from desire4memes.queries import get_user, has_liked_meme, is_following, get_follower_count, SEARCH_MAX_LENGTH
 
 core_bp = Blueprint("core", __name__)
 
@@ -17,11 +17,13 @@ def get_index():
 @core_bp.get("/home")
 @core_bp.get("/home/latest")
 def get_home():
-    return render_template("home.html", user = (None if not is_logged_in() else current_user), order = "newest")
+    return render_template("home.html", user = (None if not is_logged_in() else current_user), order = "newest",
+                           search_max_length = SEARCH_MAX_LENGTH)
 
 @core_bp.get("/home/oldest")
 def get_home_oldest():
-    return render_template("home.html", user = (None if not is_logged_in() else current_user), order = "oldest")
+    return render_template("home.html", user = (None if not is_logged_in() else current_user), order = "oldest",
+                           search_max_length = SEARCH_MAX_LENGTH)
 
 @core_bp.get("/meme/<int:meme_id>")
 def get_meme(meme_id: int):

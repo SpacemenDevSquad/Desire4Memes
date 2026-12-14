@@ -1,124 +1,84 @@
-import { ZodSafeParseResult } from "zod";
-import { Meme, MemeIndex, MemeIndexSchema, Masonry, renderMemeImage, createMemeCard } from "./meme_card.js";
+import { InfiniteFeed } from "./infinite_feed.js";
 
-type FeedOrder = "trending" | "recent" | "popular";
+// Home feed: newest memes first, loading 10 more each time the user reaches the
+// bottom (see infinite_feed.ts). The search box narrows it to memes whose title,
+// description or text on the meme contains every word typed (the server does the
+// matching); results load the same way.
 
-// Endpoint for each tab. Trending and Popular have no backend yet.
-// Recent asks for the page before the last meme shown; until /api/newest
-// supports ?before=, it returns the same first page, nothing new comes
-// back, and infinite scroll stops after one page.
-const FEED_URL: Record<FeedOrder, ((before: number | null) => string) | null> = {
-    trending: null,
-    recent: (before) => before === null ? "/api/newest" : `/api/newest?before=${before}`,
-    popular: null
-};
+const SEARCH_DELAY = 300;   // ms after the last keystroke before searching
 
-let masonry: Masonry;
-let order: FeedOrder = "recent";
-let seenIds = new Set<number>();
-let lastId: number | null = null;
-let loading = false;
-let exhausted = false;
-let feedVersion = 0;   // bumps when the tab changes, so stale fetches are ignored
+let query = "";
 
-const elements = {
-    feed: null as HTMLElement | null,
-    spinner: null as HTMLElement | null,
-    sentinel: null as HTMLElement | null
-};
-
-async function fetchMemes(url: string): Promise<MemeIndex | null> {
-    const response: Response = await fetch(url);
-    if (!response.ok) { console.error(`HTTP ${response.status} ${response.statusText}`); return null; }
-
-    const json: unknown = await response.json();
-    const result: ZodSafeParseResult<MemeIndex> = MemeIndexSchema.safeParse(json);
-    if (!result.success) { console.error("Error: " + result.error); return null; }
-
-    return result.data;
+function feedURL(before: number | null): string {
+    const params = new URLSearchParams();
+    if (before !== null) params.set("before", String(before));
+    if (query !== "") params.set("q", query);
+    const search = params.toString();
+    return search === "" ? "/api/newest" : `/api/newest?${search}`;
 }
 
-async function loadNextPage() {
-    const urlFor = FEED_URL[order];
-    if (loading || exhausted || urlFor === null) return;
+// "No memes found" / "No memes yet" when the feed comes back empty
+function showEmptyState(empty: HTMLElement | null, memeCount: number) {
+    if (!empty) return;
+    empty.classList.toggle("d-none", memeCount > 0);
+    if (memeCount > 0) return;
 
-    loading = true;
-    const version = feedVersion;
-    elements.spinner?.classList.remove("d-none");
-
-    const index = await fetchMemes(urlFor(lastId));
-    if (version !== feedVersion) return;
-
-    const fresh: Meme[] = (index?.data ?? []).filter(meme => !seenIds.has(meme.id));
-    if (fresh.length === 0) exhausted = true;
-
-    // Render in parallel, then place in order so the feed keeps its sort.
-    const images = await Promise.all(fresh.map(renderMemeImage));
-    for (let i = 0; i < fresh.length; i++) {
-        const card = await createMemeCard(fresh[i], images[i], elements.feed?.dataset.loginUrl);
-        if (version !== feedVersion) return;
-        seenIds.add(fresh[i].id);
-        lastId = fresh[i].id;
-        masonry.add(card);
-    }
-
-    elements.spinner?.classList.add("d-none");
-    loading = false;
-
-    // The observer only fires when the sentinel enters the viewport, so
-    // keep loading while it is still on screen after this page.
-    if (!exhausted && sentinelNearViewport()) loadNextPage();
-}
-
-function sentinelNearViewport(): boolean {
-    if (!elements.sentinel) return false;
-    return elements.sentinel.getBoundingClientRect().top < window.innerHeight + 400;
-}
-
-function switchOrder(next: FeedOrder) {
-    order = next;
-    feedVersion++;
-    seenIds = new Set();
-    lastId = null;
-    loading = false;
-    exhausted = false;
-
-    masonry.clear();
-    elements.spinner?.classList.add("d-none");
-
-    // Tabs without an endpoint (Trending, Popular) just show an empty feed.
-    if (FEED_URL[order] !== null) loadNextPage();
+    const title = empty.querySelector("[data-empty-title]");
+    const text = empty.querySelector("[data-empty-text]");
+    if (title) title.textContent = query === "" ? "No memes yet" : "No memes found";
+    if (text) text.textContent = query === ""
+        ? "Be the first to post one!"
+        : `Nothing matches “${query}”. Try different words.`;
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    elements.feed = document.getElementById("meme_feed");
-    elements.spinner = document.getElementById("feed_spinner");
-    elements.sentinel = document.getElementById("feed_sentinel");
+    const grid = document.getElementById("meme_feed");
+    if (!(grid instanceof HTMLElement)) { console.error("Error: Cannot find meme feed"); return; }
+    const empty = document.getElementById("feed_empty");
 
-    if (!(elements.feed instanceof HTMLElement)) { console.error("Error: Cannot find meme feed"); return; }
-    masonry = new Masonry(elements.feed);
+    // The page may open with ?q= (a shared or reloaded search); the template filled the box
+    const input = document.getElementById("feed_search_input");
+    query = input instanceof HTMLInputElement ? input.value.trim() : "";
 
-    // Feed tabs (Bootstrap radio button group)
-    document.querySelectorAll<HTMLInputElement>("input[name='feed_order']").forEach(radio => {
-        radio.addEventListener("change", () => { if (radio.checked) switchOrder(radio.value as FeedOrder); });
+    const feed = new InfiniteFeed({
+        grid,
+        spinner: document.getElementById("feed_spinner"),
+        sentinel: document.getElementById("feed_sentinel"),
+        end: document.getElementById("feed_end"),
+        urlFor: feedURL,
+        onFinished: (memeCount) => showEmptyState(empty, memeCount),
     });
 
-    // Search: no backend yet
-    const search = document.getElementById("feed_search");
-    if (search instanceof HTMLFormElement) {
-        search.addEventListener("submit", (event) => {
+    // Start the feed over for a new search ("" = every meme)
+    const search = (next: string) => {
+        next = next.trim();
+        if (next === query) return;   // e.g. Enter after the delayed search already ran
+        query = next;
+        empty?.classList.add("d-none");
+
+        // Keep the search in the address bar, so reloading or sharing the link keeps it
+        const url = new URL(window.location.href);
+        if (query === "") url.searchParams.delete("q");
+        else url.searchParams.set("q", query);
+        history.replaceState(null, "", url);
+
+        feed.reset();
+    };
+
+    // Search: on Enter, and shortly after typing stops (clearing the box shows every meme again)
+    const form = document.getElementById("feed_search");
+    if (form instanceof HTMLFormElement && input instanceof HTMLInputElement) {
+        let timer: number | undefined;
+        form.addEventListener("submit", (event) => {
             event.preventDefault();
-            // TODO: search endpoint
+            window.clearTimeout(timer);
+            search(input.value);
+        });
+        input.addEventListener("input", () => {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => search(input.value), SEARCH_DELAY);
         });
     }
 
-    // Infinite scroll: load more when the sentinel under the grid nears the viewport.
-    if (elements.sentinel instanceof HTMLElement) {
-        const observer = new IntersectionObserver((entries) => {
-            if (entries.some(entry => entry.isIntersecting)) loadNextPage();
-        }, { rootMargin: "400px 0px" });
-        observer.observe(elements.sentinel);
-    }
-
-    switchOrder(order);
+    feed.loadNextPage();
 });

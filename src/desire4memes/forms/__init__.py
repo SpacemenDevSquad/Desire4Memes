@@ -1,1 +1,1 @@
-from desire4memes.forms.forms import SignUpForm, LoginForm, ResendVerificationForm, ChangeEmailForm
+from desire4memes.forms.forms import SignUpForm, LoginForm, ResendVerificationForm, ChangeEmailForm, ChangePasswordForm

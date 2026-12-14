@@ -5,7 +5,7 @@ from flask import render_template, flash, redirect, url_for, Blueprint, request,
 from sqlalchemy.exc import IntegrityError
 from flask_login import login_user, logout_user, login_required, current_user, AnonymousUserMixin
 
-from desire4memes.forms import SignUpForm, LoginForm, ResendVerificationForm, ChangeEmailForm
+from desire4memes.forms import SignUpForm, LoginForm, ResendVerificationForm, ChangeEmailForm, ChangePasswordForm
 from desire4memes.authentication.mailing import send_verification_email, read_verification_token, needs_verification
 from desire4memes.extensions import db, hasher
 from desire4memes.models import User
@@ -238,3 +238,49 @@ def post_change_email():
         flash("Your email has been changed, but we couldn't send the verification email. "
               "Use Resend email on the verification page.")
     return settings_page
+
+
+# ---------------------------------------------------------------
+# Account settings: changing the password (its own page, styled like login)
+# ---------------------------------------------------------------
+
+@auth_bp.get("/settings/password")
+@login_required
+def get_change_password():
+    return render_template("change_password.html", user = current_user, form = ChangePasswordForm())
+
+@auth_bp.post("/settings/password")
+@login_required
+def post_change_password():
+    """
+    Needs the current password. The user stays signed in here afterwards. (Other devices
+    stay signed in too: sessions live in browser cookies, with nothing in the database to revoke.)
+    """
+    user: User = cast(User, current_user)
+    form = ChangePasswordForm()
+
+    def show_form():
+        # Never send passwords back into the page
+        form.current_password.data = form.new_password.data = form.confirm_password.data = ""
+        return render_template("change_password.html", user = user, form = form), 422
+
+    if not form.validate():
+        flash_form_errors(form)
+        return show_form()
+
+    current_password: str = cast(str, form.current_password.data)
+    new_password: str = cast(str, form.new_password.data)
+
+    is_valid, _ = hasher.check_and_update(current_password, user.password)
+    if not is_valid:
+        flash("Your current password is incorrect.")
+        return show_form()
+    if new_password == current_password:
+        flash("Your new password must be different from your current one.")
+        return show_form()
+
+    user.password = hasher.hash(new_password)
+    db.session.commit()
+
+    flash("Your password has been changed.", "success")
+    return redirect(url_for("core.get_settings"))

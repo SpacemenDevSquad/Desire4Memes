@@ -608,3 +608,45 @@ a.settings-nav-link:hover { color: var(--red); }
   --bs-btn-active-color: var(--red);
   --bs-btn-font-family: var(--font-mono);
 }
+
+
+/* ---------------------------------------------------------------
+   Template dialog ("Choose Image" on the editor)
+   --------------------------------------------------------------- */
+.template-search { width: min(100%, 16rem); }
+
+/* Mosaic: equal-width columns (count set by create_meme.ts), tiles stacked in each */
+.template-mosaic {
+  display: grid;
+  grid-template-columns: repeat(var(--mosaic-columns, 4), minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.template-mosaic-column { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+
+/* One template: the image at its own aspect ratio in the meme frame style, name below; red edge on hover/focus */
+.template-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dark);
+  text-align: left;
+}
+.template-tile-image {
+  display: block;
+  width: 100%;
+  height: auto;           /* with the width/height attributes, keeps the image's aspect ratio */
+  border: 0.125rem solid var(--dark);
+  border-radius: var(--bs-border-radius-lg);
+  background-color: var(--gray);
+}
+.template-tile-name { font-size: 0.875rem; line-height: 1.2; }
+.template-tile:hover .template-tile-image,
+.template-tile:focus-visible .template-tile-image { border-color: var(--red); box-shadow: 0 0 0 0.1875rem var(--red); }
+.template-tile:hover .template-tile-name,
+.template-tile:focus-visible .template-tile-name { color: var(--red); }
+.template-tile:focus-visible { outline: none; }

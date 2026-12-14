@@ -49,6 +49,7 @@ docker compose up -d --build  # rebuild after code changes
 | `HOST_PORT` | `8000` | Port on the host machine that serves the site. The container always listens on 8000 internally; this maps `HOST_PORT` to it. |
 | `SECRET_KEY` | *(empty)* | Signs login sessions. When empty, a key is generated on first start and saved in the data volume, so it stays the same across restarts. Set it yourself to manage the key outside Docker. Changing it logs everyone out. |
 | `SESSION_COOKIE_SECURE` | `false` | Set to `true` when the site is served over HTTPS (for example behind a reverse proxy), so browsers only send login cookies over HTTPS. Leave `false` for plain `http://`, or logging in won't work. |
+| `IMGFLIP_API` | *(empty)* | Imgflip API key, from <https://imgflip.com/api-settings>. When set, **Choose Image** on the editor opens Imgflip's 100 most popular meme templates. The server fetches the list (the key never reaches the browser) and keeps it for an hour. Empty: the button is disabled. |
 | `PROXY_COUNT` | `0` | Number of reverse proxies in front of the site. When above 0, the app trusts that many layers of `X-Forwarded-For/-Proto/-Host/-Port/-Prefix` headers (Werkzeug's `ProxyFix`), so links in verification emails use the public address and `https://`. Keep `0` when the container is reached directly, or anyone could fake those headers. |
 | `WEB_CONCURRENCY` | `2` | Number of gunicorn worker processes handling requests. |
 | `PYTHON_VERSION` | `3.15` | Python version of the image (`python:<version>-slim`). Only takes effect on the next `--build`. |
@@ -62,7 +63,7 @@ docker compose up -d --build  # rebuild after code changes
 | `container_name` | `desire4memes` | Fixed container name, for `docker logs desire4memes` etc. |
 | `restart` | `unless-stopped` | Restarts the container after a crash or reboot, unless you stopped it yourself. |
 | `ports` | `${HOST_PORT}:8000` | Publishes the site on the host. |
-| `environment` | `MAIL_VERIFICATION`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `PROXY_COUNT`, `WEB_CONCURRENCY` | Passes the settings above into the container. |
+| `environment` | `MAIL_VERIFICATION`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `IMGFLIP_API`, `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `PROXY_COUNT`, `WEB_CONCURRENCY` | Passes the settings above into the container. |
 | `volumes` | `desire4memes-data:/data` | Named volume holding everything that must survive rebuilds (see below). |
 
 ### Data and backups
@@ -116,6 +117,8 @@ MAIL_PASSWORD=your-app-password
 ```bash
 MAIL_VERIFICATION=false
 ```
+
+Optional: add `IMGFLIP_API=your-key` to enable **Choose Image** (meme templates from Imgflip).
 
 Environment variables with the same names take priority over `.appenv`.
 

@@ -1,13 +1,14 @@
 from datetime import datetime, UTC
 from typing import cast
 
-from flask import redirect, request, flash, url_for, Blueprint, jsonify
+from flask import redirect, request, flash, url_for, Blueprint, jsonify, current_app
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 
 from desire4memes.authentication.mailing import verified_required
 from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH, as_utc
 from desire4memes.extensions import db
+from desire4memes.imgflip import get_templates, ImgflipError
 from desire4memes.queries import (
     get_recent_memes, get_oldest_memes, get_recent_memes_with_start, get_user, get_user_memes,
     set_meme_like, set_comment_like, liked_meme_ids, liked_comment_ids,
@@ -238,3 +239,24 @@ def api_edit_comment(comment_id: int):
     db.session.commit()
     liked: bool = comment.id in liked_comment_ids([comment.id], current_user.username)
     return jsonify(comment_to_json(comment, liked))
+
+
+# ---------------------------------------------------------------
+# Meme templates ("Choose Image" on the editor), from Imgflip. Needs IMGFLIP_API.
+# ---------------------------------------------------------------
+
+@api_bp.get("/api/templates")
+@login_required
+@verified_required
+def api_get_templates():
+    api_key: str | None = current_app.config.get("IMGFLIP_API")
+    if not api_key:
+        return jsonify({ "error": "Meme templates aren't set up on this server." }), 404
+
+    try:
+        templates = get_templates(api_key)
+    except ImgflipError:
+        current_app.logger.exception("Couldn't load meme templates")
+        return jsonify({ "error": "Meme templates couldn't be loaded. Please try again later." }), 502
+
+    return jsonify({ "count": len(templates), "data": templates })

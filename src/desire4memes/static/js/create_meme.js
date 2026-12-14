@@ -1,4 +1,5 @@
 import { Canvas, FabricImage, PencilBrush, Textbox } from "fabric";
+import { z } from "zod";
 import { toFabricObject, memeSize } from "./meme_card.js";
 const MEME_WIDTH = 1200;
 const DEFAULT_SIZE = { width: MEME_WIDTH, height: MEME_WIDTH };
@@ -52,22 +53,160 @@ function toDataURL(image) {
     context.drawImage(image, 0, 0, width, height);
     return { url: scratch.toDataURL("image/jpeg", 0.9), width, height };
 }
+function readRemoteImage(url) {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error(`Could not load ${url}`));
+        image.src = url;
+    });
+}
 async function setBackground(file) {
     try {
-        const { url, width, height } = toDataURL(await readImage(file));
-        const background = await FabricImage.fromURL(url);
-        background.set({ originX: "left", originY: "top", left: 0, top: 0, selectable: false, evented: false });
-        setLogicalSize(width, height);
-        canvas.backgroundImage = background;
-        canvas.requestRenderAll();
-        hasBackground = true;
-        document.getElementById("canvas_hint")?.classList.add("d-none");
-        updatePostButton();
+        await setBackgroundImage(await readImage(file));
     }
     catch (error) {
         console.error("Error loading uploaded image:", error);
         showError("That image couldn't be loaded. Try a PNG, JPEG, GIF or WebP file.");
     }
+}
+async function setBackgroundImage(source) {
+    const { url, width, height } = toDataURL(source);
+    const background = await FabricImage.fromURL(url);
+    background.set({ originX: "left", originY: "top", left: 0, top: 0, selectable: false, evented: false });
+    setLogicalSize(width, height);
+    canvas.backgroundImage = background;
+    canvas.requestRenderAll();
+    hasBackground = true;
+    document.getElementById("canvas_hint")?.classList.add("d-none");
+    document.getElementById("create_error")?.classList.add("d-none");
+    updatePostButton();
+}
+const TemplateSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    url: z.string(),
+    width: z.number(),
+    height: z.number()
+});
+const TemplateListSchema = z.object({ data: z.array(TemplateSchema) });
+const ErrorSchema = z.object({ error: z.string() });
+function templateTile(template) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "template-tile";
+    button.dataset.bsDismiss = "modal";
+    const image = document.createElement("img");
+    image.className = "template-tile-image";
+    image.src = template.url;
+    image.alt = "";
+    image.loading = "lazy";
+    image.width = template.width;
+    image.height = template.height;
+    const name = document.createElement("span");
+    name.className = "template-tile-name";
+    name.textContent = template.name;
+    button.append(image, name);
+    button.addEventListener("click", async () => {
+        try {
+            await setBackgroundImage(await readRemoteImage(template.url));
+        }
+        catch (error) {
+            console.error("Error loading template:", error);
+            showError(`The "${template.name}" template couldn't be loaded. Try another one.`);
+        }
+    });
+    return button;
+}
+const MOSAIC_COLUMNS = [[992, 4], [576, 3], [0, 2]];
+const NAME_ALLOWANCE = 0.2;
+function mosaicColumnCount() {
+    return MOSAIC_COLUMNS.find(([minWidth]) => window.innerWidth >= minWidth)?.[1] ?? 2;
+}
+function layOutMosaic(grid, tiles) {
+    const count = mosaicColumnCount();
+    const columns = Array.from({ length: count }, () => {
+        const column = document.createElement("div");
+        column.className = "template-mosaic-column";
+        return column;
+    });
+    const heights = new Array(count).fill(0);
+    for (const tile of tiles) {
+        let shortest = 0;
+        for (let i = 1; i < count; i++)
+            if (heights[i] < heights[shortest])
+                shortest = i;
+        columns[shortest].appendChild(tile.element);
+        heights[shortest] += tile.template.height / tile.template.width + NAME_ALLOWANCE;
+    }
+    grid.style.setProperty("--mosaic-columns", String(count));
+    grid.replaceChildren(...columns);
+}
+function setUpTemplateDialog() {
+    const dialog = document.getElementById("template_dialog");
+    const grid = document.getElementById("template_grid");
+    const status = dialog?.querySelector("[data-template-status]");
+    const search = document.getElementById("template_search");
+    if (!dialog || !grid || !status || !(search instanceof HTMLInputElement))
+        return;
+    let tiles = [];
+    let shown = [];
+    const showStatus = (message) => {
+        status.classList.toggle("d-none", message === null);
+        if (message !== null)
+            status.textContent = message;
+    };
+    const update = () => {
+        const query = search.value.trim().toLowerCase();
+        shown = tiles.filter(tile => tile.template.name.toLowerCase().includes(query));
+        layOutMosaic(grid, shown);
+        if (tiles.length > 0)
+            showStatus(shown.length === 0 ? "No templates match your search." : null);
+    };
+    let loaded = false;
+    const load = async () => {
+        if (loaded)
+            return;
+        loaded = true;
+        try {
+            const response = await fetch("/api/templates");
+            const body = await response.json().catch(() => null);
+            if (!response.ok) {
+                const error = ErrorSchema.safeParse(body);
+                throw new Error(error.success ? error.data.error : `HTTP ${response.status}`);
+            }
+            const result = TemplateListSchema.safeParse(body);
+            if (!result.success)
+                throw new Error("Unexpected template list: " + result.error);
+            tiles = result.data.data
+                .filter(template => template.width > 0 && template.height > 0)
+                .map(template => ({ template, element: templateTile(template) }));
+            if (tiles.length === 0) {
+                showStatus("No templates are available right now.");
+                return;
+            }
+            update();
+        }
+        catch (error) {
+            console.error("Error loading templates:", error);
+            loaded = false;
+            showStatus(error instanceof Error && !error.message.startsWith("HTTP") && !error.message.startsWith("Unexpected")
+                ? error.message : "Meme templates couldn't be loaded. Please try again later.");
+        }
+    };
+    dialog.addEventListener("show.bs.modal", load);
+    dialog.addEventListener("shown.bs.modal", () => search.focus());
+    search.addEventListener("input", update);
+    let columnCount = mosaicColumnCount();
+    window.addEventListener("resize", () => {
+        const count = mosaicColumnCount();
+        if (count === columnCount)
+            return;
+        columnCount = count;
+        if (shown.length > 0)
+            layOutMosaic(grid, shown);
+    });
 }
 async function loadSavedMeme() {
     const script = document.getElementById("edit_meme_data");
@@ -285,6 +424,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         deleteActiveObjects();
     });
+    setUpTemplateDialog();
     const post_form = document.getElementById("post_form");
     if (!(post_form instanceof HTMLFormElement)) {
         console.error("Error: Cannot find post form");

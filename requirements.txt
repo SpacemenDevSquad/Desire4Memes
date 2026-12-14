@@ -10,3 +10,4 @@ pwdlib[argon2]
 email_validator
 gunicorn
 flask_mail
+requests

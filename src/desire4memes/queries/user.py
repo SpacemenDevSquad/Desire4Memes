@@ -44,7 +44,7 @@ def change_user_email(old: str, new: str) -> User | None:
 
     try:
         db.session.execute(insert(User).values(
-            username = new, password = user.password, is_admin = user.is_admin, email_validated = False,
+            username = new, password = user.password, is_moderator = user.is_moderator, email_validated = False,
             bio = user.bio, avatar = user.avatar))
 
         db.session.execute(update(Meme).where(Meme.user_id == old).values(user_id = new))

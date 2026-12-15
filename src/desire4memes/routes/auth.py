@@ -10,6 +10,7 @@ from desire4memes.authentication.mailing import send_verification_email, read_ve
 from desire4memes.extensions import db, hasher
 from desire4memes.models import User
 from desire4memes.queries import get_user, email_taken_by_other, change_user_email
+from desire4memes.admin.moderation import grant_starting_moderator
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -53,7 +54,7 @@ def post_signup_form():
                 flash("An account with this email already exists.")
                 return render_template("signup.html", form = form), 422
 
-            new_user: User = User(username = username, password = hasher.hash(password), is_admin = False)
+            new_user: User = User(username = username, password = hasher.hash(password), is_moderator = False)
 
             db.session.add(new_user)
             db.session.commit()
@@ -61,6 +62,7 @@ def post_signup_form():
             login_user(new_user)
 
             if not needs_verification(new_user):
+                grant_starting_moderator(new_user)   # verification off: a server owner is a moderator right away
                 return redirect(url_for("core.get_home")), 302
 
             # Send the link and show "Check your email"; if sending fails they can use Resend there
@@ -216,6 +218,7 @@ def post_verify_email(token: str):
     if not user.email_validated:
         user.email_validated = True
         db.session.commit()
+    grant_starting_moderator(user)   # a server owner (STARTING_MODERATORS) becomes a moderator once verified
 
     return render_template("verify_email.html", user = signed_in_user(), verified = True)
 
@@ -258,6 +261,7 @@ def post_change_email():
     session.pop(RESEND_SESSION_KEY, None)
 
     if not needs_verification(moved):
+        grant_starting_moderator(moved)   # verification off: moving to an owner email makes them a moderator now
         flash("Your email has been changed.", "success")
     elif send_verification_email(moved):
         session[RESEND_SESSION_KEY] = time.time()

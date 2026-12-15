@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from desire4memes.authentication.mailing import verified_required
 from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH, BIO_MAX_LENGTH, as_utc
 from desire4memes.extensions import db
-from desire4memes.imgflip import get_templates, ImgflipError
+from desire4memes.externalServices.imgflip import get_templates, ImgflipError
 from desire4memes.queries import (
     get_recent_memes, get_oldest_memes, get_recent_memes_with_start, get_user, get_user_memes,
     search_memes, SEARCH_MAX_LENGTH,
@@ -17,6 +17,7 @@ from desire4memes.queries import (
     set_follow, is_following, get_follower_count,
 )
 from desire4memes.routes import is_logged_in
+from desire4memes.admin.moderation import Role, role_of, roles_for, is_moderator
 
 api_bp = Blueprint("api", __name__)
 
@@ -106,7 +107,7 @@ def api_get_oldest_memes():
 # Responses always carry the new state and count, for the page to display.
 # ---------------------------------------------------------------
 
-def comment_to_json(comment: Comment, liked: bool) -> dict:
+def comment_to_json(comment: Comment, liked: bool, author_role: Role | None = None) -> dict:
     return {
         "id": comment.id,
         "user_id": comment.user_id,
@@ -114,6 +115,8 @@ def comment_to_json(comment: Comment, liked: bool) -> dict:
         "created_at": as_utc(comment.created_at).isoformat(),
         "like_count": comment.like_count,
         "liked": liked,
+        # "owner" / "moderator" / None, for the badge beside the author's name
+        "author_role": author_role,
     }
 
 @api_bp.route("/api/meme/<int:meme_id>/like", methods = ["PUT", "DELETE"])
@@ -133,11 +136,12 @@ def api_get_comments(meme_id: int):
     liked: set[int] = set()
     if is_logged_in():
         liked = liked_comment_ids([c.id for c in comments], current_user.username)
+    roles = roles_for(c.user_id for c in comments)
 
     return jsonify({
         "timestamp": datetime.now(UTC).isoformat(),
         "count": len(comments),
-        "data": [comment_to_json(c, c.id in liked) for c in comments]
+        "data": [comment_to_json(c, c.id in liked, roles.get(c.user_id)) for c in comments]
     })
 
 @api_bp.post("/api/meme/<int:meme_id>/comments")
@@ -159,7 +163,7 @@ def api_post_comment(meme_id: int):
         return jsonify({ "error": f"Comment must be at most {COMMENT_MAX_LENGTH} characters." }), 422
 
     comment: Comment = add_comment(meme_id, current_user.username, text)
-    return jsonify(comment_to_json(comment, False)), 201
+    return jsonify(comment_to_json(comment, False, role_of(current_user))), 201
 
 @api_bp.route("/api/comment/<int:comment_id>/like", methods = ["PUT", "DELETE"])
 @login_required
@@ -236,13 +240,21 @@ def api_edit_meme(meme_id: int):
 @login_required
 @verified_required
 def api_delete_meme(meme_id: int):
-    """Delete one of your own memes, with its likes and comments. Returns where to go next (your profile)."""
+    """
+    Delete a meme with its likes and comments: your own, or anyone's if you're a moderator.
+    Returns where to go next: your profile for your own meme, the home feed for a moderator's delete.
+    """
     meme: Meme = db.get_or_404(Meme, meme_id)
-    if meme.user_id != current_user.username:
+    own: bool = meme.user_id == current_user.username
+    if not own and not is_moderator(current_user):
         return jsonify({ "error": "You can only delete your own memes." }), 403
 
+    title: str = meme.title
     delete_meme(meme_id)
-    return jsonify({ "deleted": meme_id, "redirect": url_for("core.get_user_profile", username = current_user.username) })
+    if own:
+        return jsonify({ "deleted": meme_id, "redirect": url_for("core.get_user_profile", username = current_user.username) })
+    flash(f"Post deleted: \u201c{title}\u201d", "success")   # shown on the home feed
+    return jsonify({ "deleted": meme_id, "redirect": url_for("core.get_home") })
 
 @api_bp.patch("/api/comment/<int:comment_id>")
 @login_required
@@ -266,15 +278,15 @@ def api_edit_comment(comment_id: int):
     comment.text = text
     db.session.commit()
     liked: bool = comment.id in liked_comment_ids([comment.id], current_user.username)
-    return jsonify(comment_to_json(comment, liked))
+    return jsonify(comment_to_json(comment, liked, role_of(current_user)))
 
 @api_bp.delete("/api/comment/<int:comment_id>")
 @login_required
 @verified_required
 def api_delete_comment(comment_id: int):
-    """Delete one of your own comments. Returns the meme's new comment count."""
+    """Delete a comment: your own, or anyone's if you're a moderator. Returns the meme's new comment count."""
     comment: Comment = db.get_or_404(Comment, comment_id)
-    if comment.user_id != current_user.username:
+    if comment.user_id != current_user.username and not is_moderator(current_user):
         return jsonify({ "error": "You can only delete your own comments." }), 403
 
     meme_id = comment.meme_id

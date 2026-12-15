@@ -43,7 +43,8 @@ const CommentSchema = z.object({
     text: z.string(),
     created_at: z.iso.datetime({ offset: true }),
     like_count: z.number().int(),
-    liked: z.boolean()
+    liked: z.boolean(),
+    author_role: z.enum(["owner", "moderator"]).nullable().optional()
 });
 type Comment = z.infer<typeof CommentSchema>;
 
@@ -155,8 +156,9 @@ function setUpCommentEditing(card: HTMLElement, comment: Comment) {
 }
 
 // ---------------------------------------------------------------
-// Deleting your own comments: the trash can opens #delete_comment_dialog
+// Deleting comments: the trash can opens #delete_comment_dialog
 // (Bootstrap shows it); "Delete" there sends DELETE /api/comment/<id>.
+// Everyone gets it on their own comments, moderators on every comment.
 // ---------------------------------------------------------------
 
 const DeleteResultSchema = z.object({ deleted: z.number().int(), comment_count: z.number().int() });
@@ -166,7 +168,9 @@ function setUpCommentDeleting(list: HTMLElement) {
     const confirmButton = dialog?.querySelector<HTMLButtonElement>("[data-delete-confirm]");
     const cancelButton = dialog?.querySelector<HTMLButtonElement>("[data-bs-dismiss='modal'].btn-edit-cancel");
     const errorNote = dialog?.querySelector<HTMLElement>("[data-delete-error]");
+    const message = dialog?.querySelector<HTMLElement>("[data-delete-message]");
     if (!dialog || !confirmButton || !cancelButton) return;   // signed out
+    const ownMessage = message?.textContent ?? "";
 
     let pending: HTMLElement | null = null;   // the comment card the dialog is about
 
@@ -180,6 +184,12 @@ function setUpCommentDeleting(list: HTMLElement) {
     dialog.addEventListener("show.bs.modal", (event) => {
         const trigger = (event as Event & { relatedTarget?: unknown }).relatedTarget;
         pending = trigger instanceof HTMLElement ? trigger.closest<HTMLElement>("[data-comment-id]") : null;
+        // A moderator deleting someone else's comment: say whose it is
+        const author = pending?.dataset.commentAuthor;
+        if (message) {
+            message.textContent = author === undefined ? ownMessage
+                : `${author}'s comment will be removed for good, along with its likes. This can't be undone.`;
+        }
         showError(null);
         confirmButton.disabled = pending === null;
     });
@@ -195,13 +205,13 @@ function setUpCommentDeleting(list: HTMLElement) {
             const body: unknown = await response.json().catch(() => null);
             if (!response.ok || !DeleteResultSchema.safeParse(body).success) {
                 const error = ErrorSchema.safeParse(body);
-                showError(error.success ? error.data.error : "Your comment couldn't be deleted. Please try again.");
+                showError(error.success ? error.data.error : "The comment couldn't be deleted. Please try again.");
                 confirmButton.disabled = false;
                 return;
             }
         } catch (error) {
             console.error("Error deleting comment:", error);
-            showError("Your comment couldn't be deleted. Please try again.");
+            showError("The comment couldn't be deleted. Please try again.");
             confirmButton.disabled = false;
             return;
         }
@@ -216,7 +226,7 @@ function setUpCommentDeleting(list: HTMLElement) {
     });
 }
 
-function createCommentCard(comment: Comment, loginURL: string | undefined, currentUser: string | undefined): HTMLElement | null {
+function createCommentCard(comment: Comment, loginURL: string | undefined, currentUser: string | undefined, moderator: boolean): HTMLElement | null {
     const template = document.getElementById("comment_template");
     if (!(template instanceof HTMLTemplateElement)) { console.error("Error: Cannot find comment template"); return null; }
 
@@ -231,6 +241,15 @@ function createCommentCard(comment: Comment, loginURL: string | undefined, curre
     const author = card.querySelector<HTMLAnchorElement>("[data-comment-author]")!;
     author.textContent = name;
     author.href = `/user/${encodeURIComponent(comment.user_id)}`;
+
+    // Owner / Moderator badge: keep the author's (the template has one of each), drop the others
+    for (const badge of card.querySelectorAll<HTMLElement>("[data-comment-role]")) {
+        if (badge.dataset.commentRole === comment.author_role) {
+            badge.classList.remove("d-none");
+        } else {
+            badge.remove();
+        }
+    }
 
     const time = card.querySelector<HTMLTimeElement>("[data-comment-time]")!;
     const posted = new Date(comment.created_at);
@@ -248,6 +267,16 @@ function createCommentCard(comment: Comment, loginURL: string | undefined, curre
         card.dataset.commentId = String(comment.id);
         card.querySelector("[data-comment-delete]")?.classList.remove("d-none");
         setUpCommentEditing(card, comment);
+    } else if (moderator) {
+        // Someone else's comment: moderators get the trash where the author's pencil would be
+        card.dataset.commentId = String(comment.id);
+        card.dataset.commentAuthor = name;
+        const trash = card.querySelector<HTMLButtonElement>("[data-comment-delete]");
+        if (trash) {
+            trash.classList.remove("d-none");
+            trash.title = "Delete comment (moderator)";
+            trash.setAttribute("aria-label", `Delete comment by ${name}`);
+        }
     }
 
     return card;
@@ -256,7 +285,8 @@ function createCommentCard(comment: Comment, loginURL: string | undefined, curre
 function showComments(list: HTMLElement, comments: Comment[], position: "append" | "prepend") {
     const loginURL = list.dataset.loginUrl;
     const currentUser = list.dataset.currentUser;
-    const cards = comments.map(c => createCommentCard(c, loginURL, currentUser)).filter((c): c is HTMLElement => c !== null);
+    const moderator = list.dataset.moderator !== undefined;
+    const cards = comments.map(c => createCommentCard(c, loginURL, currentUser, moderator)).filter((c): c is HTMLElement => c !== null);
     if (cards.length === 0) return;
 
     list.querySelector("[data-comment-empty]")?.classList.add("d-none");
@@ -325,8 +355,49 @@ function setUpCommentForm(list: HTMLElement) {
     });
 }
 
+// ---------------------------------------------------------------
+// Moderators: Delete (where the author's Edit is) opens #mod_delete_meme_dialog;
+// "Delete" there sends DELETE /api/meme/<id>, then goes to the home feed.
+// ---------------------------------------------------------------
+
+const MemeDeleteResultSchema = z.object({ deleted: z.number().int(), redirect: z.string() });
+
+function setUpModeratorMemeDeleting() {
+    const dialog = document.getElementById("mod_delete_meme_dialog");
+    const confirmButton = dialog?.querySelector<HTMLButtonElement>("[data-delete-confirm]");
+    const errorNote = dialog?.querySelector<HTMLElement>("[data-delete-error]");
+    const memeID = confirmButton?.dataset.memeId;
+    if (!dialog || !confirmButton || !errorNote || memeID === undefined) return;   // not a moderator, or their own meme
+
+    const showError = (message: string | null) => {
+        errorNote.textContent = message ?? "";
+        errorNote.classList.toggle("d-none", message === null);
+    };
+    dialog.addEventListener("show.bs.modal", () => showError(null));
+
+    confirmButton.addEventListener("click", async () => {
+        confirmButton.disabled = true;
+        try {
+            const response = await fetch(`/api/meme/${memeID}`, { method: "DELETE" });
+            const body: unknown = await response.json().catch(() => null);
+            const result = MemeDeleteResultSchema.safeParse(body);
+            if (response.ok && result.success) {
+                window.location.href = result.data.redirect;
+                return;
+            }
+            const error = ErrorSchema.safeParse(body);
+            showError(error.success ? error.data.error : "This post couldn't be deleted. Please try again.");
+        } catch (error) {
+            console.error("Error deleting meme:", error);
+            showError("This post couldn't be deleted. Please try again.");
+        }
+        confirmButton.disabled = false;
+    });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     setUpLikeButton();
+    setUpModeratorMemeDeleting();
 
     const list = document.getElementById("comment_list");
     const form = document.getElementById("comment_form");

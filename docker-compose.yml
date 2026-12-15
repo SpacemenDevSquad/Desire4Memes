@@ -26,6 +26,8 @@ services:
       SECRET_KEY: ${SECRET_KEY:-}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       PROXY_COUNT: ${PROXY_COUNT:-0}
+      # Optional: server owners' emails (comma-separated); they become moderators once verified
+      STARTING_MODERATORS: ${STARTING_MODERATORS:-}
       # Optional: Imgflip API key; enables "Choose Image" (meme templates) on the editor
       IMGFLIP_API: ${IMGFLIP_API:-}
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/forms.html" import flash_messages %}
 
 {% block title %}Home | Desire4Memes{% endblock %}
 
@@ -8,6 +9,9 @@
 {% block footer %}{% endblock %}
 
 {% block content %}
+  {# e.g. "Post deleted" after a moderator removes a meme #}
+  {{ flash_messages() }}
+
   {# Search: titles, descriptions and the text on each meme (newest first) #}
   <div class="row mb-4">
     <div class="col-12 col-md-7 col-lg-5">

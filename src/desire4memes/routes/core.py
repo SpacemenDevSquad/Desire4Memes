@@ -6,7 +6,7 @@ from desire4memes.routes import is_logged_in
 from desire4memes.extensions import db
 from desire4memes.models import Meme, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH, BIO_MAX_LENGTH
 from desire4memes.forms import ChangeEmailForm
-from desire4memes.admin.moderation import role_of
+from desire4memes.admin.moderation import role_of, is_moderator
 from desire4memes.queries import get_user, has_liked_meme, is_following, get_follower_count, SEARCH_MAX_LENGTH
 
 core_bp = Blueprint("core", __name__)
@@ -50,6 +50,8 @@ def get_meme(meme_id: int):
         comment_max_length = COMMENT_MAX_LENGTH,
         # The author sees an Edit button under the meme
         is_owner = is_logged_in() and current_user.username == meme.user_id,
+        # Moderators can delete anyone's meme and comments (a Delete button where the author's Edit is)
+        moderator = is_logged_in() and is_moderator(current_user),
     )
 
 @core_bp.get("/user/<username>")

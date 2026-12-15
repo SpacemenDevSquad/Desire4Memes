@@ -17,7 +17,7 @@ from desire4memes.queries import (
     set_follow, is_following, get_follower_count,
 )
 from desire4memes.routes import is_logged_in
-from desire4memes.admin.moderation import Role, role_of, roles_for
+from desire4memes.admin.moderation import Role, role_of, roles_for, is_moderator
 
 api_bp = Blueprint("api", __name__)
 
@@ -240,13 +240,21 @@ def api_edit_meme(meme_id: int):
 @login_required
 @verified_required
 def api_delete_meme(meme_id: int):
-    """Delete one of your own memes, with its likes and comments. Returns where to go next (your profile)."""
+    """
+    Delete a meme with its likes and comments: your own, or anyone's if you're a moderator.
+    Returns where to go next: your profile for your own meme, the home feed for a moderator's delete.
+    """
     meme: Meme = db.get_or_404(Meme, meme_id)
-    if meme.user_id != current_user.username:
+    own: bool = meme.user_id == current_user.username
+    if not own and not is_moderator(current_user):
         return jsonify({ "error": "You can only delete your own memes." }), 403
 
+    title: str = meme.title
     delete_meme(meme_id)
-    return jsonify({ "deleted": meme_id, "redirect": url_for("core.get_user_profile", username = current_user.username) })
+    if own:
+        return jsonify({ "deleted": meme_id, "redirect": url_for("core.get_user_profile", username = current_user.username) })
+    flash(f"Post deleted: \u201c{title}\u201d", "success")   # shown on the home feed
+    return jsonify({ "deleted": meme_id, "redirect": url_for("core.get_home") })
 
 @api_bp.patch("/api/comment/<int:comment_id>")
 @login_required
@@ -276,9 +284,9 @@ def api_edit_comment(comment_id: int):
 @login_required
 @verified_required
 def api_delete_comment(comment_id: int):
-    """Delete one of your own comments. Returns the meme's new comment count."""
+    """Delete a comment: your own, or anyone's if you're a moderator. Returns the meme's new comment count."""
     comment: Comment = db.get_or_404(Comment, comment_id)
-    if comment.user_id != current_user.username:
+    if comment.user_id != current_user.username and not is_moderator(current_user):
         return jsonify({ "error": "You can only delete your own comments." }), 403
 
     meme_id = comment.meme_id

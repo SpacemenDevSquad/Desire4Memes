@@ -62,6 +62,34 @@
             <span class="material-symbols-outlined icon-sm" aria-hidden="true">edit</span>Edit
           </a>
         </div>
+      {# Moderators get Delete in the same place, on everyone else's memes #}
+      {% elif moderator %}
+        <div class="text-end mt-3">
+          <button type="button" id="mod_delete_meme_button" class="btn btn-d4m btn-sm d-inline-flex align-items-center gap-1"
+                  data-bs-toggle="modal" data-bs-target="#mod_delete_meme_dialog" title="Delete this post (moderator)">
+            <span class="material-symbols-outlined icon-sm" aria-hidden="true">delete</span>Delete
+          </button>
+        </div>
+        <div class="modal fade" id="mod_delete_meme_dialog" tabindex="-1" aria-labelledby="mod_delete_meme_title" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content modal-d4m">
+              <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <h1 class="modal-title h3 fw-bold" id="mod_delete_meme_title">Delete this post?</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body px-4">
+                <p class="type-p2 mb-0">“{{ meme.title }}” by {{ author }} will be removed for good, along with its likes and comments. This can't be undone.</p>
+                <p class="text-red small mt-3 mb-0 d-none" role="alert" data-delete-error></p>
+              </div>
+              <div class="modal-footer border-0 px-4 pb-4">
+                <button type="button" class="btn btn-edit-cancel" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-d4m d-inline-flex align-items-center gap-2" data-delete-confirm data-meme-id="{{ meme.id }}">
+                  <span class="material-symbols-outlined" aria-hidden="true">delete</span>Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       {% endif %}
     </div>
 
@@ -94,7 +122,7 @@
               <span class="d-none" data-comment-role="owner">{{ role_badge("owner") }}</span>
               <span class="d-none" data-comment-role="moderator">{{ role_badge("moderator") }}</span>
               <time class="type-meta text-dark-gray ms-auto" data-comment-time></time>
-              {# Only on the signed-in user's own comments (meme_view.ts removes d-none) #}
+              {# Only on the signed-in user's own comments (meme_view.ts removes d-none); moderators get the trash on every comment #}
               <button type="button" class="btn btn-edit p-0 d-none" aria-label="Edit comment" title="Edit" data-comment-edit>
                 <span class="material-symbols-outlined icon-sm" aria-hidden="true">edit</span>
               </button>
@@ -132,7 +160,8 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
               </div>
               <div class="modal-body px-4">
-                <p class="type-p2 mb-0">Your comment will be removed for good, along with its likes. This can't be undone.</p>
+                {# meme_view.ts names the author when a moderator deletes someone else's comment #}
+                <p class="type-p2 mb-0" data-delete-message>Your comment will be removed for good, along with its likes. This can't be undone.</p>
                 <p class="text-red small mt-3 mb-0 d-none" role="alert" data-delete-error></p>
               </div>
               <div class="modal-footer border-0 px-4 pb-4">
@@ -146,7 +175,7 @@
         </div>
       {% endif %}
 
-      <div id="comment_list" class="comment-scroll" tabindex="0" aria-label="Comments" {% if user %}data-current-user="{{ user.username }}"{% endif %} {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
+      <div id="comment_list" class="comment-scroll" tabindex="0" aria-label="Comments" {% if user %}data-current-user="{{ user.username }}"{% endif %} {% if moderator %}data-moderator{% endif %} {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
         <div class="text-center py-5" data-comment-empty>
           <span class="material-symbols-outlined icon-xl text-red d-block mb-3">forum</span>
           <h2 class="h5 fw-bold">No comments yet</h2>

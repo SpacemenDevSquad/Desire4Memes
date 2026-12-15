@@ -1,6 +1,7 @@
 import { Canvas, FabricImage, PencilBrush, Textbox } from "fabric";
 import { z } from "zod";
 import { toFabricObject, memeSize } from "./meme_card.js";
+import { FILTER_PRESETS, presetOf } from "./meme_filters.js";
 const MEME_WIDTH = 1200;
 const DEFAULT_SIZE = { width: MEME_WIDTH, height: MEME_WIDTH };
 const BRUSH = { color: "#EC0B0B", width: 6 };
@@ -15,6 +16,7 @@ let canvas;
 let tool = "select";
 let size = { ...DEFAULT_SIZE };
 let hasBackground = false;
+let activeFilter = FILTER_PRESETS[0];
 let hadActiveObject = false;
 function fitToFrame() {
     const column = document.getElementById("canvas_column");
@@ -77,6 +79,7 @@ async function setBackgroundImage(source) {
     background.set({ originX: "left", originY: "top", left: 0, top: 0, selectable: false, evented: false });
     setLogicalSize(width, height);
     canvas.backgroundImage = background;
+    activeFilter = FILTER_PRESETS[0];
     canvas.requestRenderAll();
     hasBackground = true;
     document.getElementById("canvas_hint")?.classList.add("d-none");
@@ -222,6 +225,10 @@ async function loadSavedMeme() {
         const { width, height } = memeSize(json, canvas);
         setLogicalSize(width, height);
         canvas.backgroundImage?.set({ selectable: false, evented: false });
+        const background = canvas.backgroundImage;
+        activeFilter = background instanceof FabricImage
+            ? presetOf(background.filters, background.width)
+            : FILTER_PRESETS[0];
         canvas.forEachObject(applyToolTo);
         canvas.requestRenderAll();
         hasBackground = true;
@@ -301,6 +308,93 @@ function updatePostButton() {
     const button = document.getElementById("open_post_dialog");
     if (button instanceof HTMLButtonElement)
         button.disabled = !hasBackground;
+    const filtersButton = document.getElementById("open_filters");
+    if (filtersButton instanceof HTMLButtonElement) {
+        const ready = canvas.backgroundImage instanceof FabricImage;
+        filtersButton.disabled = !ready;
+        if (ready)
+            filtersButton.removeAttribute("title");
+        else
+            filtersButton.title = "Add an image first";
+    }
+}
+const FILTER_PREVIEW_SIZE = 320;
+function applyFilter(preset) {
+    const background = canvas.backgroundImage;
+    if (!(background instanceof FabricImage))
+        return;
+    background.filters = preset.make(background.width);
+    background.applyFilters();
+    activeFilter = preset;
+    canvas.requestRenderAll();
+}
+async function loadPreviewSource(src) {
+    const image = await readRemoteImage(src);
+    const scratch = document.createElement("canvas");
+    scratch.width = FILTER_PREVIEW_SIZE;
+    scratch.height = Math.round(image.naturalHeight * (FILTER_PREVIEW_SIZE / image.naturalWidth));
+    const context = scratch.getContext("2d");
+    if (context === null)
+        throw new Error("2D canvas unavailable");
+    context.drawImage(image, 0, 0, scratch.width, scratch.height);
+    return scratch;
+}
+function filterPreview(source, preset) {
+    const image = new FabricImage(source);
+    image.filters = preset.make(source.width);
+    image.applyFilters();
+    return image.toDataURL({ format: "jpeg", quality: 0.85 });
+}
+function filterTile(preset, preview) {
+    const column = document.createElement("div");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "template-tile filter-tile";
+    button.dataset.bsDismiss = "modal";
+    button.dataset.filterId = preset.id;
+    const image = document.createElement("img");
+    image.className = "template-tile-image";
+    image.src = preview;
+    image.alt = "";
+    const name = document.createElement("span");
+    name.className = "template-tile-name";
+    name.textContent = preset.name;
+    button.append(image, name);
+    button.addEventListener("click", () => applyFilter(preset));
+    column.appendChild(button);
+    return column;
+}
+function setUpFilterDialog() {
+    const dialog = document.getElementById("filter_dialog");
+    const grid = document.getElementById("filter_grid");
+    const status = dialog?.querySelector("[data-filter-status]");
+    if (!dialog || !grid || !status)
+        return;
+    const markActive = () => {
+        grid.querySelectorAll("[data-filter-id]").forEach(button => {
+            button.setAttribute("aria-pressed", String(button.dataset.filterId === activeFilter?.id));
+        });
+    };
+    let built = false;
+    const build = async () => {
+        if (built) {
+            markActive();
+            return;
+        }
+        built = true;
+        try {
+            const source = await loadPreviewSource(dialog.dataset.previewSrc ?? "");
+            grid.replaceChildren(...FILTER_PRESETS.map(preset => filterTile(preset, filterPreview(source, preset))));
+            status.classList.add("d-none");
+            markActive();
+        }
+        catch (error) {
+            console.error("Error drawing filter previews:", error);
+            built = false;
+            status.textContent = "The filters couldn't be loaded. Please try again.";
+        }
+    };
+    dialog.addEventListener("show.bs.modal", build);
 }
 function showError(message) {
     const alert = document.getElementById("create_error");
@@ -425,6 +519,7 @@ document.addEventListener("DOMContentLoaded", () => {
         deleteActiveObjects();
     });
     setUpTemplateDialog();
+    setUpFilterDialog();
     const post_form = document.getElementById("post_form");
     if (!(post_form instanceof HTMLFormElement)) {
         console.error("Error: Cannot find post form");

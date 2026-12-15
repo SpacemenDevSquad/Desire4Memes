@@ -86,8 +86,9 @@
           <button type="button" class="list-group-item list-group-item-action" data-tool="erase">
             <span class="material-symbols-outlined icon-lg">ink_eraser_off</span>Erase
           </button>
-          {# TODO: filters come later #}
-          <button type="button" class="list-group-item list-group-item-action" disabled title="Coming soon">
+          {# Opens the filter dialog; create_meme.ts enables it once there's a background image #}
+          <button type="button" id="open_filters" class="list-group-item list-group-item-action"
+                  data-bs-toggle="modal" data-bs-target="#filter_dialog" disabled title="Add an image first">
             <span class="material-symbols-outlined icon-lg">filter_frames</span>Apply Filters
           </button>
         </div>
@@ -147,6 +148,29 @@
       </div>
     </div>
   {% endif %}
+
+  {# Filter dialog: each preset previewed on default_meme.png (create_meme.ts draws them when first opened) #}
+  <div class="modal fade" id="filter_dialog" tabindex="-1" aria-labelledby="filter_dialog_title" aria-hidden="true"
+       data-preview-src="{{ url_for('static', filename='images/default_meme.png') }}">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content modal-d4m">
+        <div class="modal-header border-0 px-4 pt-4 pb-2">
+          <div class="me-auto">
+            <h1 class="modal-title h3 fw-bold mb-1" id="filter_dialog_title">Apply a filter</h1>
+            <p class="type-meta text-dark-gray mb-0">Changes the image only. Your text and drawings keep their colours.</p>
+          </div>
+          <button type="button" class="btn-close align-self-start" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body px-4 pb-4">
+          <div class="text-center text-red py-5" data-filter-status>
+            <div class="spinner-border" role="status"><span class="visually-hidden">Loading filters…</span></div>
+          </div>
+          <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-5 g-3" id="filter_grid" role="group" aria-label="Filters"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   {# Post dialog: title + caption #}
   <div class="modal fade" id="post_dialog" tabindex="-1" aria-labelledby="post_dialog_title" aria-hidden="true">

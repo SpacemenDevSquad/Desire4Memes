@@ -254,6 +254,10 @@
 /* Upload / Choose Image: 46px tall, mono bold 12 */
 .btn-image { --bs-btn-font-size: 0.75rem; --bs-btn-font-weight: 700; --bs-btn-padding-y: 0.25rem; min-height: 2.875rem; }
 
+/* Profile picture editor: the square kept as the picture. The huge shadow dims the
+   rest of the canvas (the frame clips it); create_meme.ts sets the size and position. */
+.crop-guide { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55); outline: 2px dashed var(--light); outline-offset: -2px; }
+
 /* Customization card for the active tool (Annotate: Pen Color) */
 .tool-options { min-height: 8rem; }
 /* Black pill: 165x40, swatch 29px, hex in cream P2 */

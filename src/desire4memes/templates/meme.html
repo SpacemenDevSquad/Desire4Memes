@@ -2,17 +2,6 @@
 
 {% block title %}{{ meme.title }} | Desire4Memes{% endblock %}
 
-{% block head %}
-  {# Import map tells the browser where to find bare module specifiers #}
-  <script type="importmap">
-    {
-      "imports": {
-        "zod": "https://cdn.jsdelivr.net/npm/zod@4.6.7/+esm",
-        "fabric": "https://cdn.jsdelivr.net/npm/fabric@7.4.0/dist/index.min.mjs"
-      }
-    }
-  </script>
-{% endblock %}
 
 {% block main_class %}container-xl px-4 py-4{% endblock %}
 {# No footer: the design ends these pages with the feed / editor #}
@@ -35,8 +24,8 @@
       </div>
 
       <div class="d-flex align-items-center gap-3 mb-3">
-        {# TODO: profile pictures; placeholder shows the first letter #}
-        <div class="avatar avatar-md bg-gray text-ink d-flex align-items-center justify-content-center fw-bold fs-4" aria-hidden="true">
+        {# The author's initial; avatars.js swaps in their profile picture if they have one #}
+        <div class="avatar avatar-md bg-gray text-ink d-flex align-items-center justify-content-center fw-bold fs-4" aria-hidden="true" data-avatar-user="{{ meme.user_id }}">
           {{ author[:1] | upper }}
         </div>
 

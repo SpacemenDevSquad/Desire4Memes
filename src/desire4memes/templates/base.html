@@ -25,6 +25,18 @@
   <link href="{{ url_for('static', filename='css/theme.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/components.css') }}" rel="stylesheet">
 
+  {# Import map for every page's modules (Fabric.js and zod load only on pages that use them;
+     avatars.js loads Fabric only when someone on the page has a profile picture). Must come before any module script. #}
+  <script type="importmap">
+    {
+      "imports": {
+        "zod": "https://cdn.jsdelivr.net/npm/zod@4.6.7/+esm",
+        "fabric": "https://cdn.jsdelivr.net/npm/fabric@7.4.0/dist/index.min.mjs"
+      }
+    }
+  </script>
+  <script type="module" src="{{ url_for('static', filename='js/avatars.js') }}"></script>
+
   {% block scripts %}{% endblock %}
 
   {% block head %}{% endblock %}

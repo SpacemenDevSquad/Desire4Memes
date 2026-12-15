@@ -133,6 +133,35 @@ export async function renderMemeImage(meme) {
         canvas.dispose();
     }
 }
+export async function renderAvatarImage(fabric, side = 512) {
+    const json = toFabricObject(fabric);
+    if (json === null)
+        return null;
+    await memeFontReady();
+    const canvas = new StaticCanvas(document.createElement("canvas"), { renderOnAddRemove: false });
+    try {
+        await canvas.loadFromJSON(json);
+        const { width, height } = memeSize(json, canvas);
+        canvas.setDimensions({ width, height });
+        canvas.renderAll();
+        const crop = Math.min(width, height);
+        return canvas.toDataURL({
+            format: "png",
+            left: (width - crop) / 2,
+            top: 0,
+            width: crop,
+            height: crop,
+            multiplier: side / crop
+        });
+    }
+    catch (error) {
+        console.error("Error rendering profile picture:", error);
+        return null;
+    }
+    finally {
+        canvas.dispose();
+    }
+}
 function el(tag, classes = [], text) {
     const element = document.createElement(tag);
     element.classList.add(...classes);
@@ -151,6 +180,7 @@ export function displayName(user_id) {
 export function placeholderAvatar(user_id, sizeClass = "avatar-sm") {
     const avatar = el("div", ["avatar", sizeClass, "bg-gray", "text-ink", "d-flex", "align-items-center", "justify-content-center", "fw-bold", "small"], displayName(user_id).charAt(0).toUpperCase());
     avatar.setAttribute("aria-hidden", "true");
+    avatar.dataset.avatarUser = user_id;
     return avatar;
 }
 function stat(iconName, value, label) {

@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from desire4memes.authentication.mailing import verified_required
 from desire4memes.routes import is_logged_in
 from desire4memes.extensions import db
-from desire4memes.models import Meme, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH
+from desire4memes.models import Meme, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH, BIO_MAX_LENGTH
 from desire4memes.forms import ChangeEmailForm
 from desire4memes.queries import get_user, has_liked_meme, is_following, get_follower_count, SEARCH_MAX_LENGTH
 
@@ -61,6 +61,7 @@ def get_user_profile(username: str):
         profile = profile,
         follower_count = get_follower_count(profile.username),
         following = is_logged_in() and is_following(current_user.username, profile.username),
+        bio_max_length = BIO_MAX_LENGTH,
     )
 
 @core_bp.get("/settings")
@@ -76,6 +77,23 @@ def get_create_meme():
     return render_template("create_meme.html", user = current_user,
                            title_max_length = MEME_TITLE_MAX_LENGTH, caption_max_length = MEME_CAPTION_MAX_LENGTH,
                            templates_enabled = bool(current_app.config.get("IMGFLIP_API")))
+
+@core_bp.get("/profile/picture")
+@login_required
+@verified_required
+def get_edit_profile_picture():
+    """
+    The meme editor, used to make the signed-in user's profile picture. Saved as a Fabric.js
+    canvas (User.avatar) and shown cropped to a square from the top; the editor marks that square.
+    """
+    return render_template(
+        "create_meme.html",
+        user = current_user,
+        picture_mode = True,
+        # Their current picture, loaded onto the canvas to keep editing it
+        edit_meme_json = { "fabric": current_user.avatar } if current_user.avatar else None,
+        templates_enabled = bool(current_app.config.get("IMGFLIP_API")),
+    )
 
 @core_bp.get("/edit/<int:meme_id>")
 @login_required

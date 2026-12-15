@@ -68,6 +68,8 @@ COMMENT_MAX_LENGTH: int = 500
 # Match the String() sizes of Meme.title and Meme.caption (checked by the edit endpoint)
 MEME_TITLE_MAX_LENGTH: int = 64
 MEME_CAPTION_MAX_LENGTH: int = 128
+# Profile bio (User.bio)
+BIO_MAX_LENGTH: int = 256
 
 
 class User(UserMixin, db.Model):
@@ -76,6 +78,10 @@ class User(UserMixin, db.Model):
     password: Mapped[bytes] = mapped_column(LargeBinary, nullable = False)
     is_admin: Mapped[bool] = mapped_column(Boolean, default = False, nullable = False)
     email_validated: Mapped[bool] = mapped_column(Boolean, default = False, nullable = False)
+    # Profile: a short bio, and the profile picture as a Fabric.js canvas (like Meme.fabric),
+    # shown cropped to a square from the top. Both empty until the user sets them.
+    bio: Mapped[str | None] = mapped_column(String(BIO_MAX_LENGTH), nullable = True)
+    avatar: Mapped[Dict | None] = mapped_column(JSON, nullable = True)
     memes: Mapped[list[Meme]] = relationship(lazy = "dynamic")
 
     # Users this user follows, and users following this user (queries; use .count(), .all(), etc.)

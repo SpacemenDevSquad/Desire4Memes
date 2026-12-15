@@ -75,6 +75,24 @@ def add_comment(meme_id: int, username: str, text: str) -> Comment:
     db.session.commit()
     return comment
 
+def delete_meme(meme_id: int) -> None:
+    """
+    Delete a meme. Done in SQL so the database's ON DELETE CASCADE removes its likes,
+    its comments, and those comments' likes in the same statement.
+    """
+    db.session.execute(delete(Meme).where(Meme.id == meme_id))
+    db.session.commit()
+    db.session.expire_all()   # objects loaded before the delete are stale now
+
+def delete_comment(comment: Comment) -> None:
+    """Delete a comment; its likes go with it (ON DELETE CASCADE), and the meme's count drops."""
+    meme_id = comment.meme_id
+    db.session.delete(comment)
+    # Same transaction, done in SQL like add_comment; never below zero
+    db.session.execute(update(Meme).where(Meme.id == meme_id, Meme.comment_count > 0)
+                       .values(comment_count = Meme.comment_count - 1))
+    db.session.commit()
+
 # ---------------------------------------------------------------
 # Follows
 # ---------------------------------------------------------------

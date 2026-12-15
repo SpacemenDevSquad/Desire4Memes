@@ -107,28 +107,44 @@
         </div>
       </div>
 
-      {# Phones: full-width button under the tools. From md up: right-aligned. #}
+      {# Right under the tools (not pushed to the bottom of a tall canvas), and as wide as the tools card,
+         so the buttons line up with its edges. The tools sit under the canvas below lg; from lg up they're
+         a narrow column beside it, where Delete shrinks to a trash can. #}
       {% if picture_mode %}
-        <div class="mt-auto d-flex flex-column align-items-stretch align-items-md-end gap-2">
+        <div class="d-flex flex-column align-items-stretch gap-2">
           <button type="button" id="save_picture" class="btn btn-d4m btn-post d-inline-flex align-items-center justify-content-center gap-2"
                   data-profile-url="{{ url_for('core.get_user_profile', username = user.username) }}" disabled>
             <span class="material-symbols-outlined">save</span>Save Picture
           </button>
           {% if user.avatar %}
-            <button type="button" id="remove_picture" class="btn btn-link link-danger p-0 small">Remove my picture</button>
+            <button type="button" id="remove_picture" class="btn btn-link link-danger p-0 small align-self-end">Remove my picture</button>
           {% endif %}
           <p class="text-red small mb-0 d-none" data-save-error>Something went wrong saving your picture. Try again.</p>
         </div>
       {% else %}
-      <div class="mt-auto d-flex justify-content-md-end">
-        <button type="button" id="open_post_dialog" class="btn btn-d4m btn-post d-inline-flex align-items-center justify-content-center gap-2 flex-grow-1 flex-md-grow-0"
-                data-bs-toggle="modal" data-bs-target="#post_dialog" disabled>
-          {% if edit_meme %}
-            <span class="material-symbols-outlined">save</span>Save Changes
-          {% else %}
-            <span class="material-symbols-outlined">add_circle</span>Post Meme!
-          {% endif %}
-        </button>
+      {# Grid: stacked (below lg), Delete and Save Changes are equal halves like Upload / Choose Image above
+         (5 + 7 on the smallest phones, where half is too narrow for "Save Changes");
+         from lg up, the trash can keeps its own size and Save Changes fills the rest #}
+      <div class="row g-2">
+        {% if edit_meme %}
+          {# Opens the "Delete meme?" warning; create_meme.ts deletes once it's confirmed #}
+          <div class="col-5 col-sm-6 col-lg-auto">
+            <button type="button" id="open_delete_dialog" class="btn btn-d4m btn-post w-100 d-inline-flex align-items-center justify-content-center gap-2 px-lg-2"
+                    data-bs-toggle="modal" data-bs-target="#delete_meme_dialog" aria-label="Delete meme" title="Delete meme">
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span><span class="d-lg-none" aria-hidden="true">Delete</span>
+            </button>
+          </div>
+        {% endif %}
+        <div class="col">
+          <button type="button" id="open_post_dialog" class="btn btn-d4m btn-post w-100 px-2 d-inline-flex align-items-center justify-content-center gap-1"
+                  data-bs-toggle="modal" data-bs-target="#post_dialog" disabled>
+            {% if edit_meme %}
+              <span class="material-symbols-outlined">save</span><span class="text-nowrap">Save Changes</span>
+            {% else %}
+              <span class="material-symbols-outlined">add_circle</span><span class="text-nowrap">Post Meme!</span>
+            {% endif %}
+          </button>
+        </div>
       </div>
       {% endif %}
     </div>
@@ -227,6 +243,30 @@
       </form>
     </div>
   </div>
+  {% endif %}
+
+  {# Warning before a meme is deleted (editing only) #}
+  {% if edit_meme %}
+    <div class="modal fade" id="delete_meme_dialog" tabindex="-1" aria-labelledby="delete_meme_title" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-d4m">
+          <div class="modal-header border-0 px-4 pt-4 pb-0">
+            <h1 class="modal-title h3 fw-bold" id="delete_meme_title">Delete meme?</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body px-4">
+            <p class="type-p2 mb-0">“{{ edit_meme.title }}” will be removed for good, along with its likes and comments. This can't be undone.</p>
+            <p class="text-red small mt-3 mb-0 d-none" role="alert" data-delete-error></p>
+          </div>
+          <div class="modal-footer border-0 px-4 pb-4">
+            <button type="button" class="btn btn-edit-cancel" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-d4m d-inline-flex align-items-center gap-2" data-delete-confirm data-meme-id="{{ edit_meme.id }}">
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span>Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   {% endif %}
 
   {% if edit_meme_json %}

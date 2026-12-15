@@ -95,10 +95,12 @@ function setUpCommentEditing(card, comment) {
     textarea.id = textareaID;
     form.querySelector("label")?.setAttribute("for", textareaID);
     button.classList.remove("d-none");
+    const deleteButton = card.querySelector("[data-comment-delete]");
     const setEditing = (editing) => {
         text.classList.toggle("d-none", editing);
         form.classList.toggle("d-none", !editing);
         button.classList.toggle("d-none", editing);
+        deleteButton?.classList.toggle("d-none", editing);
         showError(null);
         if (editing) {
             textarea.value = text.textContent ?? "";
@@ -135,6 +137,57 @@ function setUpCommentEditing(card, comment) {
         setEditing(false);
     });
 }
+const DeleteResultSchema = z.object({ deleted: z.number().int(), comment_count: z.number().int() });
+function setUpCommentDeleting(list) {
+    const dialog = document.getElementById("delete_comment_dialog");
+    const confirmButton = dialog?.querySelector("[data-delete-confirm]");
+    const cancelButton = dialog?.querySelector("[data-bs-dismiss='modal'].btn-edit-cancel");
+    const errorNote = dialog?.querySelector("[data-delete-error]");
+    if (!dialog || !confirmButton || !cancelButton)
+        return;
+    let pending = null;
+    const showError = (message) => {
+        if (!errorNote)
+            return;
+        errorNote.textContent = message ?? "";
+        errorNote.classList.toggle("d-none", message === null);
+    };
+    dialog.addEventListener("show.bs.modal", (event) => {
+        const trigger = event.relatedTarget;
+        pending = trigger instanceof HTMLElement ? trigger.closest("[data-comment-id]") : null;
+        showError(null);
+        confirmButton.disabled = pending === null;
+    });
+    confirmButton.addEventListener("click", async () => {
+        const card = pending;
+        const id = card?.dataset.commentId;
+        if (!card || id === undefined)
+            return;
+        confirmButton.disabled = true;
+        try {
+            const response = await fetch(`/api/comment/${id}`, { method: "DELETE" });
+            const body = await response.json().catch(() => null);
+            if (!response.ok || !DeleteResultSchema.safeParse(body).success) {
+                const error = ErrorSchema.safeParse(body);
+                showError(error.success ? error.data.error : "Your comment couldn't be deleted. Please try again.");
+                confirmButton.disabled = false;
+                return;
+            }
+        }
+        catch (error) {
+            console.error("Error deleting comment:", error);
+            showError("Your comment couldn't be deleted. Please try again.");
+            confirmButton.disabled = false;
+            return;
+        }
+        pending = null;
+        cancelButton.click();
+        card.remove();
+        if (list.querySelector("article") === null) {
+            list.querySelector("[data-comment-empty]")?.classList.remove("d-none");
+        }
+    });
+}
 function createCommentCard(comment, loginURL, currentUser) {
     const template = document.getElementById("comment_template");
     if (!(template instanceof HTMLTemplateElement)) {
@@ -159,8 +212,11 @@ function createCommentCard(comment, loginURL, currentUser) {
     const like = card.querySelector("[data-comment-like]");
     showLiked(like, comment.liked, comment.like_count, `comment by ${name}`);
     setUpLikeToggle(like, `/api/comment/${comment.id}/like`, `comment by ${name}`, loginURL);
-    if (currentUser !== undefined && comment.user_id === currentUser)
+    if (currentUser !== undefined && comment.user_id === currentUser) {
+        card.dataset.commentId = String(comment.id);
+        card.querySelector("[data-comment-delete]")?.classList.remove("d-none");
         setUpCommentEditing(card, comment);
+    }
     return card;
 }
 function showComments(list, comments, position) {
@@ -253,6 +309,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById("comment_form");
     if (list instanceof HTMLElement) {
         setUpCommentForm(list);
+        setUpCommentDeleting(list);
         if (form instanceof HTMLFormElement)
             loadComments(list, form.dataset.memeId ?? "");
     }

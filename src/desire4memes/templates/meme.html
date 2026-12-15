@@ -93,6 +93,11 @@
               <button type="button" class="btn btn-edit p-0 d-none" aria-label="Edit comment" title="Edit" data-comment-edit>
                 <span class="material-symbols-outlined icon-sm" aria-hidden="true">edit</span>
               </button>
+              {# Opens the "Delete comment?" warning; meme_view.ts deletes once it's confirmed #}
+              <button type="button" class="btn btn-edit p-0 d-none" aria-label="Delete comment" title="Delete"
+                      data-bs-toggle="modal" data-bs-target="#delete_comment_dialog" data-comment-delete>
+                <span class="material-symbols-outlined icon-sm" aria-hidden="true">delete</span>
+              </button>
             </div>
             <p class="type-p2 mb-0 text-pre-line text-break comment-text" data-comment-text></p>
             <form class="d-none mb-2" data-comment-edit-form novalidate>
@@ -112,6 +117,30 @@
           </div>
         </article>
       </template>
+      {# Warning before a comment is deleted (one dialog, shared by every comment) #}
+      {% if user %}
+        <div class="modal fade" id="delete_comment_dialog" tabindex="-1" aria-labelledby="delete_comment_title" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content modal-d4m">
+              <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <h1 class="modal-title h3 fw-bold" id="delete_comment_title">Delete comment?</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body px-4">
+                <p class="type-p2 mb-0">Your comment will be removed for good, along with its likes. This can't be undone.</p>
+                <p class="text-red small mt-3 mb-0 d-none" role="alert" data-delete-error></p>
+              </div>
+              <div class="modal-footer border-0 px-4 pb-4">
+                <button type="button" class="btn btn-edit-cancel" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-d4m d-inline-flex align-items-center gap-2" data-delete-confirm>
+                  <span class="material-symbols-outlined" aria-hidden="true">delete</span>Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
       <div id="comment_list" class="comment-scroll" tabindex="0" aria-label="Comments" {% if user %}data-current-user="{{ user.username }}"{% endif %} {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
         <div class="text-center py-5" data-comment-empty>
           <span class="material-symbols-outlined icon-xl text-red d-block mb-3">forum</span>

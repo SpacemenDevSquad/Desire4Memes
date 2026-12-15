@@ -2,7 +2,7 @@
   Role badge for owners and moderators (nothing for everyone else).
   Usage: {% from "partials/badges.html" import role_badge %}
          {{ role_badge(role_of(some_user)) }}
-  meme_view.ts builds the same badge for comments (roleBadge), keep the two in step.
+  Comments render both badges in meme.html's comment template and meme_view.ts keeps the author's.
 #}
 {% macro role_badge(role, extra_classes="") %}
 {% if role == "owner" %}

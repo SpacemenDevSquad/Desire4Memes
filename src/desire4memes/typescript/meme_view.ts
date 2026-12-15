@@ -43,7 +43,8 @@ const CommentSchema = z.object({
     text: z.string(),
     created_at: z.iso.datetime({ offset: true }),
     like_count: z.number().int(),
-    liked: z.boolean()
+    liked: z.boolean(),
+    author_role: z.enum(["owner", "moderator"]).nullable().optional()
 });
 type Comment = z.infer<typeof CommentSchema>;
 
@@ -231,6 +232,15 @@ function createCommentCard(comment: Comment, loginURL: string | undefined, curre
     const author = card.querySelector<HTMLAnchorElement>("[data-comment-author]")!;
     author.textContent = name;
     author.href = `/user/${encodeURIComponent(comment.user_id)}`;
+
+    // Owner / Moderator badge: keep the author's (the template has one of each), drop the others
+    for (const badge of card.querySelectorAll<HTMLElement>("[data-comment-role]")) {
+        if (badge.dataset.commentRole === comment.author_role) {
+            badge.classList.remove("d-none");
+        } else {
+            badge.remove();
+        }
+    }
 
     const time = card.querySelector<HTMLTimeElement>("[data-comment-time]")!;
     const posted = new Date(comment.created_at);

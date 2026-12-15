@@ -17,6 +17,7 @@ from desire4memes.queries import (
     set_follow, is_following, get_follower_count,
 )
 from desire4memes.routes import is_logged_in
+from desire4memes.moderation import Role, role_of, roles_for
 
 api_bp = Blueprint("api", __name__)
 
@@ -106,7 +107,7 @@ def api_get_oldest_memes():
 # Responses always carry the new state and count, for the page to display.
 # ---------------------------------------------------------------
 
-def comment_to_json(comment: Comment, liked: bool) -> dict:
+def comment_to_json(comment: Comment, liked: bool, author_role: Role | None = None) -> dict:
     return {
         "id": comment.id,
         "user_id": comment.user_id,
@@ -114,6 +115,8 @@ def comment_to_json(comment: Comment, liked: bool) -> dict:
         "created_at": as_utc(comment.created_at).isoformat(),
         "like_count": comment.like_count,
         "liked": liked,
+        # "owner" / "moderator" / None, for the badge beside the author's name
+        "author_role": author_role,
     }
 
 @api_bp.route("/api/meme/<int:meme_id>/like", methods = ["PUT", "DELETE"])
@@ -133,11 +136,12 @@ def api_get_comments(meme_id: int):
     liked: set[int] = set()
     if is_logged_in():
         liked = liked_comment_ids([c.id for c in comments], current_user.username)
+    roles = roles_for(c.user_id for c in comments)
 
     return jsonify({
         "timestamp": datetime.now(UTC).isoformat(),
         "count": len(comments),
-        "data": [comment_to_json(c, c.id in liked) for c in comments]
+        "data": [comment_to_json(c, c.id in liked, roles.get(c.user_id)) for c in comments]
     })
 
 @api_bp.post("/api/meme/<int:meme_id>/comments")
@@ -159,7 +163,7 @@ def api_post_comment(meme_id: int):
         return jsonify({ "error": f"Comment must be at most {COMMENT_MAX_LENGTH} characters." }), 422
 
     comment: Comment = add_comment(meme_id, current_user.username, text)
-    return jsonify(comment_to_json(comment, False)), 201
+    return jsonify(comment_to_json(comment, False, role_of(current_user))), 201
 
 @api_bp.route("/api/comment/<int:comment_id>/like", methods = ["PUT", "DELETE"])
 @login_required
@@ -266,7 +270,7 @@ def api_edit_comment(comment_id: int):
     comment.text = text
     db.session.commit()
     liked: bool = comment.id in liked_comment_ids([comment.id], current_user.username)
-    return jsonify(comment_to_json(comment, liked))
+    return jsonify(comment_to_json(comment, liked, role_of(current_user)))
 
 @api_bp.delete("/api/comment/<int:comment_id>")
 @login_required

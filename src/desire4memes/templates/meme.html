@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/badges.html" import role_badge %}
 
 {% block title %}{{ meme.title }} | Desire4Memes{% endblock %}
 
@@ -33,6 +34,7 @@
           <p class="type-h3 mb-1 text-truncate">
             <a class="link-body-emphasis text-decoration-none" href="{{ url_for('core.get_user_profile', username = meme.user_id) }}">{{ author }}</a>
           </p>
+          {% if author_role %}<p class="mb-1">{{ role_badge(author_role, "fs-6") }}</p>{% endif %}
           <p class="type-meta mb-0">{{ author_follower_count }} Follower{{ "" if author_follower_count == 1 else "s" }}</p>
         </div>
 
@@ -88,6 +90,9 @@
             <div class="d-flex align-items-center gap-2 mb-2">
               <div class="avatar avatar-sm bg-gray text-ink d-flex align-items-center justify-content-center fw-bold small" aria-hidden="true" data-comment-avatar></div>
               <a class="type-h2 link-body-emphasis text-decoration-none" data-comment-author></a>
+              {# Both badges come from the macro; meme_view.ts keeps the author's and removes the rest #}
+              <span class="d-none" data-comment-role="owner">{{ role_badge("owner") }}</span>
+              <span class="d-none" data-comment-role="moderator">{{ role_badge("moderator") }}</span>
               <time class="type-meta text-dark-gray ms-auto" data-comment-time></time>
               {# Only on the signed-in user's own comments (meme_view.ts removes d-none) #}
               <button type="button" class="btn btn-edit p-0 d-none" aria-label="Edit comment" title="Edit" data-comment-edit>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/badges.html" import role_badge %}
 
 {% block title %}{{ profile.username.split('@')[0] }} | Desire4Memes{% endblock %}
 
@@ -35,6 +36,8 @@
           {# One line: profile.ts shrinks the font until the whole name fits (very long names end in "…") #}
           <h1 class="type-h1 mb-1 mb-md-2 text-truncate" id="profile_name" title="{{ name }}">{{ name }}</h1>
           <p class="type-p2 mb-2 mb-md-3"><span data-follower-count>{{ follower_count }}</span> <span data-follower-label>Follower{{ "" if follower_count == 1 else "s" }}</span></p>
+          {% set role = role_of(profile) %}
+          {% if role %}<p class="mb-2 mb-md-3">{{ role_badge(role) }}</p>{% endif %}
 
           {% if is_own_profile %}
             <div class="d-flex flex-column flex-md-row flex-wrap align-items-start gap-2 gap-md-3 mb-2">

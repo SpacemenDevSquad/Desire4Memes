@@ -38,8 +38,14 @@ function fitToFrame() {
     const column = document.getElementById("canvas_column");
     if (!(column instanceof HTMLElement)) return;
 
-    const border = 8;   // .meme-frame border, both sides
-    const available_width = column.clientWidth - border;
+    // The column's content box (clientWidth includes its gutter padding),
+    // minus the frame's own border, read from the page rather than assumed
+    const column_style = getComputedStyle(column);
+    const content_width = column.clientWidth - parseFloat(column_style.paddingLeft) - parseFloat(column_style.paddingRight);
+    const frame = column.querySelector(".meme-frame");
+    const frame_style = frame instanceof HTMLElement ? getComputedStyle(frame) : null;
+    const border = frame_style ? parseFloat(frame_style.borderLeftWidth) + parseFloat(frame_style.borderRightWidth) : 0;
+    const available_width = content_width - border;
     const scale = available_width / size.width;
 
     const css_width = Math.floor(size.width * scale);

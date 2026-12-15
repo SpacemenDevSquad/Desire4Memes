@@ -70,6 +70,19 @@ class ChangePasswordForm(FlaskForm):
     ])
     submit = SubmitField("Change Password")
 
+class AddModeratorForm(FlaskForm):
+    """Owners only (/settings/moderators): the email of an existing account to make a moderator."""
+    email = StringField("Email", validators = [
+        DataRequired("Please enter an email."),
+        Email("Please enter a valid email address."),
+        Length(max = 64, message = "Email must be at most 64 characters."),
+    ])
+    submit = SubmitField("Add Moderator")
+
+class RemoveModeratorForm(FlaskForm):
+    """No fields: only carries the CSRF token for each "Remove" button."""
+    submit = SubmitField("Remove")
+
 class ResendVerificationForm(FlaskForm):
     """No fields: only carries the CSRF token for the "Resend email" button."""
     submit = SubmitField("Resend email")

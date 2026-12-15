@@ -7,6 +7,8 @@ def register_routes(app):
     app.register_blueprint(api_bp)
     from .info import info_bp
     app.register_blueprint(info_bp)
+    from .moderation import mod_bp
+    app.register_blueprint(mod_bp)
 
     from .errors import register_error_handlers, register_unauthorized_handler
     register_error_handlers(app)

@@ -86,6 +86,15 @@ def _ensure_mail_credentials(appenv_path: Path, required: bool) -> tuple[str | N
     return email, app_password
 
 
+def _starting_moderators(appenv_path: Path) -> frozenset[str]:
+    """
+    STARTING_MODERATORS from the environment or .appenv: the server owners' emails, separated by
+    commas (spaces and semicolons work too). Compared without case. Empty: no owners.
+    """
+    value: str = _setting("STARTING_MODERATORS", appenv_path) or ""
+    return frozenset(email.strip().lower() for email in value.replace(";", ",").replace(" ", ",").split(",") if email.strip())
+
+
 def _env_int(name: str, default: int) -> int:
     value: str = os.environ.get(name, "").strip()
     return int(value) if value.isdigit() else default
@@ -112,6 +121,9 @@ def get_config() -> type:
     # Optional Imgflip API key: enables "Choose Image" (meme templates) on the editor
     imgflip_api: str | None = (_setting("IMGFLIP_API", appenv_path) or "").strip() or None
 
+    # Server owners: these emails become moderators once verified, and only they can add more
+    starting_moderators: frozenset[str] = _starting_moderators(appenv_path)
+
     class Config:
         SECRET_KEY: str = secret_key
         SQLALCHEMY_DATABASE_URI: str = f"sqlite:///{db_file}"
@@ -131,5 +143,6 @@ def get_config() -> type:
 
         PROXY_COUNT: int = proxy_count
         IMGFLIP_API: str | None = imgflip_api
+        STARTING_MODERATORS: frozenset[str] = starting_moderators
 
     return Config

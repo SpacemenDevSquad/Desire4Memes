@@ -76,7 +76,9 @@ class User(UserMixin, db.Model):
     __tablename__ = "users"
     username: Mapped[str] = mapped_column(String(64), primary_key = True)
     password: Mapped[bytes] = mapped_column(LargeBinary, nullable = False)
-    is_admin: Mapped[bool] = mapped_column(Boolean, default = False, nullable = False)
+    # Moderator (see moderation.py). The column is still called is_admin in the database,
+    # so existing databases keep working without a wipe.
+    is_moderator: Mapped[bool] = mapped_column("is_admin", Boolean, default = False, nullable = False)
     email_validated: Mapped[bool] = mapped_column(Boolean, default = False, nullable = False)
     # Profile: a short bio, and the profile picture as a Fabric.js canvas (like Meme.fabric),
     # shown cropped to a square from the top. Both empty until the user sets them.

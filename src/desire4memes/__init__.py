@@ -26,6 +26,14 @@ def create_app(config: Any = None):
     from desire4memes.extensions import db, InitializeDatabase
     InitializeDatabase(db, app)
 
+    # Moderators: server owners (STARTING_MODERATORS) whose accounts already qualify are marked
+    # moderators; templates get role_of() / is_owner() for badges and the owner-only settings.
+    from desire4memes.moderation import grant_starting_moderators, role_of, is_owner
+    with app.app_context():
+        grant_starting_moderators()
+        db.engine.dispose()   # as in InitializeDatabase: no connections carried into forked workers
+    app.jinja_env.globals.update(role_of = role_of, is_owner = is_owner)
+
     # Setup login
     from desire4memes.extensions import lm, InitializeLoginManager
     InitializeLoginManager(lm, app)

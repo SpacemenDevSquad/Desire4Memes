@@ -1,6 +1,7 @@
 import { Canvas, FabricImage, FabricObject, PencilBrush, Textbox, TPointerEventInfo, TPointerEvent } from "fabric";
 import { z } from "zod";
 import { Meme, toFabricObject, memeSize } from "./meme_card.js";
+import { FILTER_PRESETS, FilterPreset, presetOf } from "./meme_filters.js";
 
 // ---------------------------------------------------------------
 // Canvas sizing
@@ -30,6 +31,7 @@ let canvas: Canvas;
 let tool: Tool = "select";
 let size = { ...DEFAULT_SIZE };
 let hasBackground = false;
+let activeFilter: FilterPreset | null = FILTER_PRESETS[0];   // null: a saved filter that matches no preset
 let hadActiveObject = false;   // was something selected when this click started?
 
 function fitToFrame() {
@@ -112,6 +114,7 @@ async function setBackgroundImage(source: HTMLImageElement) {
 
     setLogicalSize(width, height);
     canvas.backgroundImage = background;
+    activeFilter = FILTER_PRESETS[0];   // a new image starts without a filter
     canvas.requestRenderAll();
 
     hasBackground = true;
@@ -292,6 +295,12 @@ async function loadSavedMeme() {
         // Same rules as a freshly built meme: the background can't be picked up,
         // and text / drawings follow the current tool.
         canvas.backgroundImage?.set({ selectable: false, evented: false });
+
+        // Fabric restored and applied the saved filter; find which preset it is
+        const background = canvas.backgroundImage;
+        activeFilter = background instanceof FabricImage
+            ? presetOf(background.filters, background.width)
+            : FILTER_PRESETS[0];
         canvas.forEachObject(applyToolTo);
         canvas.requestRenderAll();
 
@@ -388,9 +397,112 @@ function deleteActiveObjects() {
 // Posting
 // ---------------------------------------------------------------
 
+// Post Meme! and Apply Filters wait for a background image
 function updatePostButton() {
     const button = document.getElementById("open_post_dialog");
     if (button instanceof HTMLButtonElement) button.disabled = !hasBackground;
+
+    const filtersButton = document.getElementById("open_filters");
+    if (filtersButton instanceof HTMLButtonElement) {
+        const ready = canvas.backgroundImage instanceof FabricImage;
+        filtersButton.disabled = !ready;
+        if (ready) filtersButton.removeAttribute("title");
+        else filtersButton.title = "Add an image first";
+    }
+}
+
+// ---------------------------------------------------------------
+// Apply Filters: one preset at a time, on the background image only
+// (presets in meme_filters.ts; previews drawn on static/images/default_meme.png)
+// ---------------------------------------------------------------
+
+const FILTER_PREVIEW_SIZE = 320;   // px; previews are drawn on a copy of the sample this big
+
+function applyFilter(preset: FilterPreset) {
+    const background = canvas.backgroundImage;
+    if (!(background instanceof FabricImage)) return;
+
+    background.filters = preset.make(background.width);
+    background.applyFilters();
+    activeFilter = preset;
+    canvas.requestRenderAll();
+}
+
+// The sample image, shrunk once so the previews are quick to draw
+async function loadPreviewSource(src: string): Promise<HTMLCanvasElement> {
+    const image = await readRemoteImage(src);
+    const scratch = document.createElement("canvas");
+    scratch.width = FILTER_PREVIEW_SIZE;
+    scratch.height = Math.round(image.naturalHeight * (FILTER_PREVIEW_SIZE / image.naturalWidth));
+    const context = scratch.getContext("2d");
+    if (context === null) throw new Error("2D canvas unavailable");
+    context.drawImage(image, 0, 0, scratch.width, scratch.height);
+    return scratch;
+}
+
+function filterPreview(source: HTMLCanvasElement, preset: FilterPreset): string {
+    const image = new FabricImage(source);
+    image.filters = preset.make(source.width);
+    image.applyFilters();
+    return image.toDataURL({ format: "jpeg", quality: 0.85 });
+}
+
+function filterTile(preset: FilterPreset, preview: string): HTMLElement {
+    const column = document.createElement("div");
+
+    // data-bs-dismiss closes the dialog on click
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "template-tile filter-tile";
+    button.dataset.bsDismiss = "modal";
+    button.dataset.filterId = preset.id;
+
+    const image = document.createElement("img");
+    image.className = "template-tile-image";
+    image.src = preview;
+    image.alt = "";
+
+    const name = document.createElement("span");
+    name.className = "template-tile-name";
+    name.textContent = preset.name;
+
+    button.append(image, name);
+    button.addEventListener("click", () => applyFilter(preset));
+    column.appendChild(button);
+    return column;
+}
+
+function setUpFilterDialog() {
+    const dialog = document.getElementById("filter_dialog");
+    const grid = document.getElementById("filter_grid");
+    const status = dialog?.querySelector<HTMLElement>("[data-filter-status]");
+    if (!dialog || !grid || !status) return;
+
+    // Highlight the filter in use
+    const markActive = () => {
+        grid.querySelectorAll<HTMLButtonElement>("[data-filter-id]").forEach(button => {
+            button.setAttribute("aria-pressed", String(button.dataset.filterId === activeFilter?.id));
+        });
+    };
+
+    let built = false;
+    const build = async () => {
+        if (built) { markActive(); return; }
+        built = true;
+        try {
+            const source = await loadPreviewSource(dialog.dataset.previewSrc ?? "");
+            grid.replaceChildren(...FILTER_PRESETS.map(preset => filterTile(preset, filterPreview(source, preset))));
+            status.classList.add("d-none");
+            markActive();
+        } catch (error) {
+            console.error("Error drawing filter previews:", error);
+            built = false;   // try again next time
+            status.textContent = "The filters couldn't be loaded. Please try again.";
+        }
+    };
+
+    // Draw the previews when first opened, not with the page
+    dialog.addEventListener("show.bs.modal", build);
 }
 
 function showError(message: string) {
@@ -524,6 +636,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Choose Image (only when the server has an Imgflip key)
     setUpTemplateDialog();
+
+    // Apply Filters
+    setUpFilterDialog();
 
     // Post dialog
     const post_form = document.getElementById("post_form");

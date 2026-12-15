@@ -660,3 +660,12 @@ a.settings-nav-link:hover { color: var(--red); }
 
 /* Home feed: message under the last meme when there are no more to load */
 .feed-end { font-family: var(--font-mono); }
+
+
+/* ---------------------------------------------------------------
+   Filter dialog ("Apply Filters" on the editor): reuses .template-tile;
+   previews are square, and the filter in use keeps the red edge
+   --------------------------------------------------------------- */
+.filter-tile .template-tile-image { aspect-ratio: 1 / 1; object-fit: cover; }
+.filter-tile[aria-pressed="true"] .template-tile-image { border-color: var(--red); box-shadow: 0 0 0 0.1875rem var(--red); }
+.filter-tile[aria-pressed="true"] .template-tile-name { color: var(--red); font-weight: 700; }

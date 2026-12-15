@@ -1,6 +1,6 @@
 import { Canvas, FabricImage, FabricObject, PencilBrush, Textbox, TPointerEventInfo, TPointerEvent } from "fabric";
 import { z } from "zod";
-import { Meme, toFabricObject, memeSize } from "./meme_card.js";
+import { Meme, toFabricObject, memeSize, MEME_FONT_FAMILY, memeFontReady } from "./meme_card.js";
 import { FILTER_PRESETS, FilterPreset, presetOf } from "./meme_filters.js";
 
 // ---------------------------------------------------------------
@@ -18,7 +18,7 @@ const DEFAULT_SIZE = { width: MEME_WIDTH, height: MEME_WIDTH };
 // Annotate brush and meme text styling
 const BRUSH = { color: "#EC0B0B", width: 6 };
 const TEXT_STYLE = {
-    fontFamily: "Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif",
+    fontFamily: MEME_FONT_FAMILY,
     fill: "#FFFFFF",
     stroke: "#000000",
     textAlign: "center",
@@ -288,6 +288,7 @@ async function loadSavedMeme() {
         const json = toFabricObject(saved?.fabric ?? null);
         if (json === null) throw new Error("No saved canvas");
 
+        await memeFontReady();
         await canvas.loadFromJSON(json);
         const { width, height } = memeSize(json, canvas);
         setLogicalSize(width, height);
@@ -592,6 +593,12 @@ document.addEventListener("DOMContentLoaded", () => {
     brush.color = BRUSH.color;
     brush.width = BRUSH.width;
     canvas.freeDrawingBrush = brush;
+
+    // Text added before Anton finished loading was measured with a fallback font: re-measure and redraw
+    void memeFontReady().then(() => {
+        canvas.getObjects().forEach(object => { if (object instanceof Textbox) object.initDimensions(); });
+        canvas.requestRenderAll();
+    });
 
     canvas.on("mouse:down:before", () => { hadActiveObject = canvas.getActiveObject() !== undefined; });
     canvas.on("mouse:down", onCanvasMouseDown);

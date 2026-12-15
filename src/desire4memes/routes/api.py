@@ -13,7 +13,7 @@ from desire4memes.queries import (
     get_recent_memes, get_oldest_memes, get_recent_memes_with_start, get_user, get_user_memes,
     search_memes, SEARCH_MAX_LENGTH,
     set_meme_like, set_comment_like, liked_meme_ids, liked_comment_ids,
-    get_meme_comments, add_comment, delete_comment,
+    get_meme_comments, add_comment, delete_comment, delete_meme,
     set_follow, is_following, get_follower_count,
 )
 from desire4memes.routes import is_logged_in
@@ -231,6 +231,18 @@ def api_edit_meme(meme_id: int):
         meme.fabric = fabric
     db.session.commit()
     return jsonify({ "id": meme.id, "title": meme.title, "caption": meme.caption })
+
+@api_bp.delete("/api/meme/<int:meme_id>")
+@login_required
+@verified_required
+def api_delete_meme(meme_id: int):
+    """Delete one of your own memes, with its likes and comments. Returns where to go next (your profile)."""
+    meme: Meme = db.get_or_404(Meme, meme_id)
+    if meme.user_id != current_user.username:
+        return jsonify({ "error": "You can only delete your own memes." }), 403
+
+    delete_meme(meme_id)
+    return jsonify({ "deleted": meme_id, "redirect": url_for("core.get_user_profile", username = current_user.username) })
 
 @api_bp.patch("/api/comment/<int:comment_id>")
 @login_required

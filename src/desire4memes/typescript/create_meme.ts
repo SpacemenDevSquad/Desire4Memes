@@ -654,6 +654,45 @@ function setUpPictureSaving(saveButton: HTMLButtonElement) {
 }
 
 // ---------------------------------------------------------------
+// Delete (/edit/<id> only): "Delete" in #delete_meme_dialog sends
+// DELETE /api/meme/<id>, then goes to the user's profile.
+// ---------------------------------------------------------------
+
+function setUpMemeDeleting() {
+    const dialog = document.getElementById("delete_meme_dialog");
+    const confirmButton = dialog?.querySelector<HTMLButtonElement>("[data-delete-confirm]");
+    const errorNote = dialog?.querySelector<HTMLElement>("[data-delete-error]");
+    const memeID = confirmButton?.dataset.memeId;
+    if (!dialog || !confirmButton || memeID === undefined) return;   // /create, or the picture editor
+
+    dialog.addEventListener("show.bs.modal", () => errorNote?.classList.add("d-none"));
+
+    const showError = (message: string) => {
+        if (!errorNote) return;
+        errorNote.textContent = message;
+        errorNote.classList.remove("d-none");
+    };
+
+    confirmButton.addEventListener("click", async () => {
+        confirmButton.disabled = true;
+        try {
+            const response = await fetch(`/api/meme/${memeID}`, { method: "DELETE" });
+            if (response.ok) {
+                const body: unknown = await response.json().catch(() => null);
+                const next = (body !== null && typeof body === "object" && "redirect" in body && typeof body.redirect === "string") ? body.redirect : "/home";
+                window.location.href = next;
+                return;
+            }
+            showError(await errorMessage(response) ?? "Your meme couldn't be deleted. Please try again.");
+        } catch (error) {
+            console.error("Error deleting meme:", error);
+            showError("Your meme couldn't be deleted. Please try again.");
+        }
+        confirmButton.disabled = false;
+    });
+}
+
+// ---------------------------------------------------------------
 // Setup
 // ---------------------------------------------------------------
 
@@ -722,6 +761,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Apply Filters
     setUpFilterDialog();
+
+    // Delete (editing a meme)
+    setUpMemeDeleting();
 
     // Post dialog (memes), or Save Picture (profile picture editor)
     const post_form = document.getElementById("post_form");

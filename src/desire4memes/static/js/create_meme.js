@@ -545,6 +545,39 @@ function setUpPictureSaving(saveButton) {
         });
     }
 }
+function setUpMemeDeleting() {
+    const dialog = document.getElementById("delete_meme_dialog");
+    const confirmButton = dialog?.querySelector("[data-delete-confirm]");
+    const errorNote = dialog?.querySelector("[data-delete-error]");
+    const memeID = confirmButton?.dataset.memeId;
+    if (!dialog || !confirmButton || memeID === undefined)
+        return;
+    dialog.addEventListener("show.bs.modal", () => errorNote?.classList.add("d-none"));
+    const showError = (message) => {
+        if (!errorNote)
+            return;
+        errorNote.textContent = message;
+        errorNote.classList.remove("d-none");
+    };
+    confirmButton.addEventListener("click", async () => {
+        confirmButton.disabled = true;
+        try {
+            const response = await fetch(`/api/meme/${memeID}`, { method: "DELETE" });
+            if (response.ok) {
+                const body = await response.json().catch(() => null);
+                const next = (body !== null && typeof body === "object" && "redirect" in body && typeof body.redirect === "string") ? body.redirect : "/home";
+                window.location.href = next;
+                return;
+            }
+            showError(await errorMessage(response) ?? "Your meme couldn't be deleted. Please try again.");
+        }
+        catch (error) {
+            console.error("Error deleting meme:", error);
+            showError("Your meme couldn't be deleted. Please try again.");
+        }
+        confirmButton.disabled = false;
+    });
+}
 document.addEventListener("DOMContentLoaded", () => {
     canvas = new Canvas("meme", {
         width: DEFAULT_SIZE.width,
@@ -600,6 +633,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     setUpTemplateDialog();
     setUpFilterDialog();
+    setUpMemeDeleting();
     const post_form = document.getElementById("post_form");
     const save_picture = document.getElementById("save_picture");
     if (post_form instanceof HTMLFormElement)

@@ -106,8 +106,9 @@
         </div>
       </div>
 
-      <div class="mt-auto text-end">
-        <button type="button" id="open_post_dialog" class="btn btn-d4m btn-post d-inline-flex align-items-center gap-2"
+      {# Phones: full-width button under the tools. From md up: right-aligned. #}
+      <div class="mt-auto d-flex justify-content-md-end">
+        <button type="button" id="open_post_dialog" class="btn btn-d4m btn-post d-inline-flex align-items-center justify-content-center gap-2 flex-grow-1 flex-md-grow-0"
                 data-bs-toggle="modal" data-bs-target="#post_dialog" disabled>
           {% if edit_meme %}
             <span class="material-symbols-outlined">save</span>Save Changes

@@ -10,6 +10,8 @@ services:
       args:
         PYTHON_VERSION: ${PYTHON_VERSION:-3.15}
     image: desire4memes:latest
+    # Built from the Dockerfile here, never pulled: there is no desire4memes image on Docker Hub
+    pull_policy: build
     container_name: desire4memes
     restart: unless-stopped
     ports:

@@ -94,9 +94,47 @@ const FALLBACK_SIZE = { width: 800, height: 450 };
 
 export function toFabricObject(fabric: Meme["fabric"]): Record<string, unknown> | null {
     if (fabric === null) return null;
-    if (typeof fabric !== "string") return fabric;
-    try { return JSON.parse(fabric) as Record<string, unknown>; }
+    if (typeof fabric !== "string") return useMemeFont(fabric);
+    try { return useMemeFont(JSON.parse(fabric) as Record<string, unknown>); }
     catch { return null; }
+}
+
+// ---------------------------------------------------------------
+// Meme text font
+// Anton (Google Fonts, linked in base.html) is an Impact-style face that
+// every browser can load; Impact itself is a Windows/macOS font that
+// Linux and Android don't have. Impact stays as the fallback for when
+// Google Fonts is blocked.
+// ---------------------------------------------------------------
+
+export const MEME_FONT_FAMILY = "Anton, Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif";
+const MEME_FONT_WAIT_MS = 3000;   // don't hold rendering forever on a slow or blocked font
+
+let memeFontLoad: Promise<void> | null = null;
+
+// A canvas doesn't redraw when a web font arrives, so wait for Anton
+// before drawing text. Resolves (never rejects) once it has loaded,
+// failed, or MEME_FONT_WAIT_MS has passed.
+export function memeFontReady(): Promise<void> {
+    memeFontLoad ??= Promise.race([
+        document.fonts.load("1em Anton").then(() => undefined, () => undefined),
+        new Promise<void>(resolve => setTimeout(resolve, MEME_FONT_WAIT_MS))
+    ]);
+    return memeFontLoad;
+}
+
+// Memes saved before Anton name only Impact; give their text the same font stack.
+function useMemeFont(json: Record<string, unknown>): Record<string, unknown> {
+    const objects = json.objects;
+    if (!Array.isArray(objects)) return json;
+    for (const object of objects) {
+        if (typeof object !== "object" || object === null) continue;
+        const item = object as Record<string, unknown>;
+        if (typeof item.fontFamily === "string" && item.fontFamily.trim().startsWith("Impact")) {
+            item.fontFamily = MEME_FONT_FAMILY;
+        }
+    }
+    return json;
 }
 
 // Canvas size is not part of Fabric's toJSON(). Prefer an explicit
@@ -121,6 +159,7 @@ export async function renderMemeImage(meme: Meme): Promise<string | null> {
     const json = toFabricObject(meme.fabric);
     if (json === null) return null;
 
+    await memeFontReady();
     const canvas = new StaticCanvas(document.createElement("canvas"), { renderOnAddRemove: false });
 
     try {

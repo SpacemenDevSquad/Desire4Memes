@@ -71,13 +71,37 @@ export function toFabricObject(fabric) {
     if (fabric === null)
         return null;
     if (typeof fabric !== "string")
-        return fabric;
+        return useMemeFont(fabric);
     try {
-        return JSON.parse(fabric);
+        return useMemeFont(JSON.parse(fabric));
     }
     catch {
         return null;
     }
+}
+export const MEME_FONT_FAMILY = "Anton, Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif";
+const MEME_FONT_WAIT_MS = 3000;
+let memeFontLoad = null;
+export function memeFontReady() {
+    memeFontLoad ??= Promise.race([
+        document.fonts.load("1em Anton").then(() => undefined, () => undefined),
+        new Promise(resolve => setTimeout(resolve, MEME_FONT_WAIT_MS))
+    ]);
+    return memeFontLoad;
+}
+function useMemeFont(json) {
+    const objects = json.objects;
+    if (!Array.isArray(objects))
+        return json;
+    for (const object of objects) {
+        if (typeof object !== "object" || object === null)
+            continue;
+        const item = object;
+        if (typeof item.fontFamily === "string" && item.fontFamily.trim().startsWith("Impact")) {
+            item.fontFamily = MEME_FONT_FAMILY;
+        }
+    }
+    return json;
 }
 export function memeSize(json, canvas) {
     if (typeof json.width === "number" && typeof json.height === "number") {
@@ -93,6 +117,7 @@ export async function renderMemeImage(meme) {
     const json = toFabricObject(meme.fabric);
     if (json === null)
         return null;
+    await memeFontReady();
     const canvas = new StaticCanvas(document.createElement("canvas"), { renderOnAddRemove: false });
     try {
         await canvas.loadFromJSON(json);

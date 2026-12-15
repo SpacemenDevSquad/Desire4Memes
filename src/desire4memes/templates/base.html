@@ -6,6 +6,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Desire4Memes{% endblock %}</title>
+  {# GCC's D2L (learning.gcc.edu) favicon, upside down #}
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/favicon.png') }}">
 
   {# Fonts: Jersey 10 (logo), B612 (text), B612 Mono (buttons, tabs, counts), Material Symbols (icons) #}
   <link rel="preconnect" href="https://fonts.googleapis.com">

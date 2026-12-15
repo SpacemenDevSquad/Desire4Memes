@@ -5,7 +5,7 @@ from flask import render_template, flash, redirect, url_for, Blueprint, request,
 from sqlalchemy.exc import IntegrityError
 from flask_login import login_user, logout_user, login_required, current_user, AnonymousUserMixin
 
-from desire4memes.forms import SignUpForm, LoginForm, ResendVerificationForm, ChangeEmailForm, ChangePasswordForm
+from desire4memes.forms import SignUpForm, LoginForm, ResendVerificationForm, ConfirmEmailForm, ChangeEmailForm, ChangePasswordForm
 from desire4memes.authentication.mailing import send_verification_email, read_verification_token, needs_verification
 from desire4memes.extensions import db, hasher
 from desire4memes.models import User
@@ -174,8 +174,10 @@ def post_resend_verification():
 @auth_bp.get("/verify/<token>")
 def get_verify_email(token: str):
     """
-    The link in the verification email. Works signed out (people often open it on another
-    device), but never signs anyone in: the link only proves they can read that inbox.
+    The link in the verification email. Opening it changes nothing: it shows a "Verify my email"
+    button that posts back here. Mail servers (e.g. Outlook / Microsoft 365 Safe Links) open every
+    link in an incoming email to scan it, so verifying on GET would verify accounts before the
+    person has even seen the email. Scanners fetch pages; they don't submit forms.
     """
     username: str | None = read_verification_token(token)
     user: User | None = get_user(username) if username is not None else None
@@ -184,6 +186,32 @@ def get_verify_email(token: str):
         # Forged, expired, or the account was deleted since
         form = ResendVerificationForm() if is_logged_in() else None
         return render_template("verify_email.html", user = signed_in_user(), form = form, invalid = True), 400
+
+    if user.email_validated:
+        return render_template("verify_email.html", user = signed_in_user(), verified = True)
+
+    return render_template("verify_email.html", user = signed_in_user(), confirm = True,
+                           confirm_form = ConfirmEmailForm(), token = token, email = user.username)
+
+@auth_bp.post("/verify/<token>")
+def post_verify_email(token: str):
+    """
+    The "Verify my email" button. Works signed out (people often open the email on another
+    device), but never signs anyone in: the link only proves they can read that inbox.
+    """
+    username: str | None = read_verification_token(token)
+    user: User | None = get_user(username) if username is not None else None
+
+    if user is None:
+        form = ResendVerificationForm() if is_logged_in() else None
+        return render_template("verify_email.html", user = signed_in_user(), form = form, invalid = True), 400
+
+    confirm_form = ConfirmEmailForm()
+    if not confirm_form.validate_on_submit():
+        # CSRF token missing or stale (e.g. the page sat open past the session): show the button again
+        flash("That didn't go through. Please press the button again.")
+        return render_template("verify_email.html", user = signed_in_user(), confirm = True,
+                               confirm_form = ConfirmEmailForm(), token = token, email = user.username), 400
 
     if not user.email_validated:
         user.email_validated = True

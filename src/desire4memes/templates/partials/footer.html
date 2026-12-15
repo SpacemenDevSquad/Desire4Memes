@@ -1,18 +1,19 @@
 {#
-  Site footer: translucent black bar with the info-page links, right-aligned.
+  Site footer: translucent black bar with the info-page links.
+  Phones: one link per line, left-aligned. From md up: one right-aligned row with dots between.
   Usage: {% from "partials/footer.html" import footer %}
          {{ footer() }}
 #}
 {% macro footer() %}
-<footer class="footer-d4m d-flex align-items-center justify-content-end px-4 py-2">
+<footer class="footer-d4m d-flex align-items-center justify-content-md-end px-4 py-3 py-md-2">
   <nav aria-label="Site information">
-    <ul class="list-unstyled d-flex flex-wrap justify-content-end align-items-center column-gap-2 row-gap-1 mb-0">
+    <ul class="list-unstyled d-flex flex-column flex-md-row flex-wrap justify-content-md-end align-items-start align-items-md-center column-gap-2 row-gap-2 row-gap-md-1 mb-0">
       <li><a href="{{ url_for('info.get_contact') }}">Contact</a></li>
-      <li class="footer-sep" aria-hidden="true">·</li>
+      <li class="footer-sep d-none d-md-block" aria-hidden="true">·</li>
       <li><a href="{{ url_for('info.get_terms') }}">Terms of Service</a></li>
-      <li class="footer-sep" aria-hidden="true">·</li>
+      <li class="footer-sep d-none d-md-block" aria-hidden="true">·</li>
       <li><a href="{{ url_for('info.get_privacy') }}">Privacy Policy</a></li>
-      <li class="footer-sep" aria-hidden="true">·</li>
+      <li class="footer-sep d-none d-md-block" aria-hidden="true">·</li>
       <li><a href="{{ url_for('info.get_sitemap') }}">Sitemap</a></li>
     </ul>
   </nav>

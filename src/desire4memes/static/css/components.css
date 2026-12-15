@@ -43,6 +43,8 @@
   border-bottom: 0.5rem solid var(--dark-red);
 }
 .navbar-d4m .navbar-brand { line-height: 1; letter-spacing: 0.094rem; }
+/* Phones: "D4M" at the size of the iPhone header design (48px) */
+.navbar-d4m .navbar-brand-short { font-size: 3rem; }
 .navbar-d4m .nav-link:hover { opacity: 0.85; }
 /* "Sign in" (logged out) and "Create Meme" (logged in) */
 .navbar-d4m .nav-link-sign-in { font-size: 1.25rem; }
@@ -452,6 +454,11 @@
 .info-column-wide { max-width: 34.125rem; }  /* 546px (suspended) */
 .info-column-narrow { max-width: 23.375rem; } /* 374px (sitemap) */
 .info-card-body { padding: 2.25rem 2.75rem; }
+/* Phones (iPhone views): tighter card padding, and the long contact emails at the design's smaller size */
+@media (max-width: 575.98px) {
+  .info-card-body { padding: 1.75rem 1.75rem; }
+  .info-email { font-size: 0.8125rem; }
+}
 .info-link { color: var(--dark); text-decoration: none; }
 .info-link:hover, .info-link:focus-visible { color: var(--red); text-decoration: underline; }
 

@@ -1,4 +1,4 @@
-from flask import render_template, Blueprint, abort, current_app
+from flask import render_template, Blueprint, abort, current_app, send_from_directory
 from flask_login import login_required, current_user
 
 from desire4memes.authentication.mailing import verified_required
@@ -9,6 +9,15 @@ from desire4memes.forms import ChangeEmailForm
 from desire4memes.queries import get_user, has_liked_meme, is_following, get_follower_count, SEARCH_MAX_LENGTH
 
 core_bp = Blueprint("core", __name__)
+
+@core_bp.get("/favicon.ico")
+def get_favicon():
+    """
+    Browsers ask for /favicon.ico on their own wherever a response has no <link rel="icon">
+    (API JSON, an image opened in its own tab). Pages get it from base.html; this covers the rest.
+    """
+    return send_from_directory(current_app.static_folder or "static", "images/favicon.png",
+                               mimetype = "image/png", max_age = 60 * 60 * 24)
 
 @core_bp.get("/")
 def get_index():

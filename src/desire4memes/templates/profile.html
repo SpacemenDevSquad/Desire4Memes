@@ -27,28 +27,35 @@
 
     {# Left: profile details #}
     <div class="col-md-4 col-lg-3">
-      {# TODO: profile pictures; placeholder shows the first letter #}
-      <div class="avatar avatar-xl avatar-fluid bg-gray text-ink d-flex align-items-center justify-content-center fw-bold display-1 mb-3" aria-hidden="true">
-        {{ name[:1] | upper }}
+      {# Phones: avatar on the left, name and buttons beside it. From md up: stacked in the sidebar. #}
+      <div class="row g-3 align-items-start">
+        <div class="col-5 col-md-12">
+          {# TODO: profile pictures; placeholder shows the first letter #}
+          <div class="avatar avatar-xl avatar-fluid bg-gray text-ink d-flex align-items-center justify-content-center fw-bold display-1" aria-hidden="true">
+            {{ name[:1] | upper }}
+          </div>
+        </div>
+
+        <div class="col-7 col-md-12">
+          <h1 class="type-h1 mb-1 mb-md-2 text-break">{{ name }}</h1>
+          <p class="type-p2 mb-2 mb-md-3"><span data-follower-count>{{ follower_count }}</span> <span data-follower-label>Follower{{ "" if follower_count == 1 else "s" }}</span></p>
+
+          {% if is_own_profile %}
+            <div class="d-flex flex-column flex-md-row flex-wrap align-items-start gap-2 gap-md-3 mb-2">
+              <a href="{{ url_for('core.get_settings') }}" class="btn btn-d4m btn-sm">Settings</a>
+              <a href="{{ url_for('auth.get_logout') }}" class="btn btn-d4m btn-sm">Logout</a>
+            </div>
+          {% endif %}
+
+          {% if user and not is_own_profile %}
+            <button type="button" id="follow_button" class="btn btn-d4m btn-sm mb-3" data-username="{{ profile.username }}"
+                    aria-pressed="{{ 'true' if following else 'false' }}">{{ "Following" if following else "Follow +" }}</button>
+          {% endif %}
+        </div>
       </div>
 
-      <h1 class="type-h1 mb-2 text-break">{{ name }}</h1>
-      <p class="type-p2 mb-3"><span data-follower-count>{{ follower_count }}</span> <span data-follower-label>Follower{{ "" if follower_count == 1 else "s" }}</span></p>
-
-      {% if is_own_profile %}
-        <div class="d-flex flex-wrap gap-3 mb-2">
-          <a href="{{ url_for('core.get_settings') }}" class="btn btn-d4m btn-sm">Settings</a>
-          <a href="{{ url_for('auth.get_logout') }}" class="btn btn-d4m btn-sm">Logout</a>
-        </div>
-      {% endif %}
-
-      {% if user and not is_own_profile %}
-        <button type="button" id="follow_button" class="btn btn-d4m btn-sm mb-3" data-username="{{ profile.username }}"
-                aria-pressed="{{ 'true' if following else 'false' }}">{{ "Following" if following else "Follow +" }}</button>
-      {% endif %}
-
       {# TODO: bios (no column for them yet) #}
-      <div class="card card-d4m card-edge-md profile-bio mt-2">
+      <div class="card card-d4m card-edge-md profile-bio mt-3">
         <div class="card-body type-p1 text-pre-line">This user hasn't written a bio yet.</div>
       </div>
     </div>
@@ -56,8 +63,8 @@
     {# Right: the user's memes (masonry, 3 columns) #}
     <div class="col-md-8 col-lg-9">
       <div id="profile_feed" class="row g-3 g-xl-4 align-items-start" data-username="{{ profile.username }}" {% if not user %}data-login-url="{{ url_for('auth.get_login_form') }}"{% endif %}>
-        <div class="col-12 col-lg-6 col-xl-4 d-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
-        <div class="col-lg-6 col-xl-4 d-none d-lg-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
+        <div class="col-6 col-xl-4 d-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
+        <div class="col-6 col-xl-4 d-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
         <div class="col-xl-4 d-none d-xl-flex flex-column gap-3 gap-xl-4" data-masonry-column></div>
       </div>
 

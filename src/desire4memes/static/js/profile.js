@@ -114,7 +114,31 @@ function setUpBioEditing() {
         }
     });
 }
+const NAME_MIN_FONT_PX = 10;
+function fitProfileName() {
+    const heading = document.getElementById("profile_name");
+    if (!(heading instanceof HTMLElement))
+        return;
+    const fit = () => {
+        heading.style.fontSize = "";
+        let size = parseFloat(getComputedStyle(heading).fontSize);
+        while (heading.scrollWidth > heading.clientWidth && size > NAME_MIN_FONT_PX) {
+            size = Math.max(NAME_MIN_FONT_PX, size - 1);
+            heading.style.fontSize = `${size}px`;
+        }
+    };
+    fit();
+    let lastWidth = heading.clientWidth;
+    new ResizeObserver(() => {
+        if (heading.clientWidth === lastWidth)
+            return;
+        lastWidth = heading.clientWidth;
+        fit();
+    }).observe(heading);
+    void document.fonts.ready.then(fit);
+}
 document.addEventListener("DOMContentLoaded", () => {
+    fitProfileName();
     setUpFollowButton();
     setUpBioEditing();
     const grid = document.getElementById("profile_feed");

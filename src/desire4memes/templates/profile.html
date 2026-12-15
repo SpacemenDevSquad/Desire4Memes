@@ -23,19 +23,22 @@
           <div class="avatar avatar-xl avatar-fluid bg-gray text-ink d-flex align-items-center justify-content-center fw-bold display-1" aria-hidden="true" data-avatar-user="{{ profile.username }}">
             {{ name[:1] | upper }}
           </div>
+          {# From md up: under the picture. Phones: in the button stack beside it (below). #}
           {% if is_own_profile %}
-            <a href="{{ url_for('core.get_edit_profile_picture') }}" class="btn btn-d4m btn-sm d-inline-flex align-items-center gap-1 mt-2">
+            <a href="{{ url_for('core.get_edit_profile_picture') }}" class="btn btn-d4m btn-sm d-none d-md-inline-flex align-items-center gap-1 mt-2">
               <span class="material-symbols-outlined icon-sm" aria-hidden="true">edit</span>Edit Picture
             </a>
           {% endif %}
         </div>
 
         <div class="col-7 col-md-12">
-          <h1 class="type-h1 mb-1 mb-md-2 text-break">{{ name }}</h1>
+          {# One line: profile.ts shrinks the font until the whole name fits (very long names end in "…") #}
+          <h1 class="type-h1 mb-1 mb-md-2 text-truncate" id="profile_name" title="{{ name }}">{{ name }}</h1>
           <p class="type-p2 mb-2 mb-md-3"><span data-follower-count>{{ follower_count }}</span> <span data-follower-label>Follower{{ "" if follower_count == 1 else "s" }}</span></p>
 
           {% if is_own_profile %}
             <div class="d-flex flex-column flex-md-row flex-wrap align-items-start gap-2 gap-md-3 mb-2">
+              <a href="{{ url_for('core.get_edit_profile_picture') }}" class="btn btn-d4m btn-sm d-md-none">Edit Picture</a>
               <a href="{{ url_for('core.get_settings') }}" class="btn btn-d4m btn-sm">Settings</a>
               <a href="{{ url_for('auth.get_logout') }}" class="btn btn-d4m btn-sm">Logout</a>
             </div>

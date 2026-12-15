@@ -115,7 +115,39 @@ function setUpBioEditing() {
     });
 }
 
+// ---------------------------------------------------------------
+// Username: always one line. Starts at the heading's normal size and
+// shrinks (down to a floor) until the whole name fits its column.
+// ---------------------------------------------------------------
+
+const NAME_MIN_FONT_PX = 10;   // below this, a very long name is cut off with "…" (the full name is the title)
+
+function fitProfileName() {
+    const heading = document.getElementById("profile_name");
+    if (!(heading instanceof HTMLElement)) return;
+
+    const fit = () => {
+        heading.style.fontSize = "";   // back to the stylesheet's size
+        let size = parseFloat(getComputedStyle(heading).fontSize);
+        while (heading.scrollWidth > heading.clientWidth && size > NAME_MIN_FONT_PX) {
+            size = Math.max(NAME_MIN_FONT_PX, size - 1);
+            heading.style.fontSize = `${size}px`;
+        }
+    };
+
+    fit();
+    // Refit when the column gets wider or narrower (not when the fit itself changes the height)
+    let lastWidth = heading.clientWidth;
+    new ResizeObserver(() => {
+        if (heading.clientWidth === lastWidth) return;
+        lastWidth = heading.clientWidth;
+        fit();
+    }).observe(heading);
+    void document.fonts.ready.then(fit);   // B612 arriving changes the width
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+    fitProfileName();
     setUpFollowButton();
     setUpBioEditing();
 

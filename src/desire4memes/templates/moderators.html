@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import flash_messages %}
+{% from "partials/badges.html" import role_badge %}
+
+{#
+  Moderators (/settings/moderators), server owners only.
+  Variables: user, moderators (list of User, owners included), pending_owners ([(email, reason)] for
+  STARTING_MODERATORS emails that aren't owners yet), add_form (AddModeratorForm), remove_form (RemoveModeratorForm).
+#}
+{% block title %}Moderators | Desire4Memes{% endblock %}
+
+{% block main_class %}container-xl px-4 py-5{% endblock %}
+
+{% block content %}
+  <div class="settings-column">
+    <a class="link-body-emphasis text-decoration-none d-inline-flex align-items-center gap-1 mb-3" href="{{ url_for('core.get_settings') }}">
+      <span class="material-symbols-outlined icon-sm" aria-hidden="true">arrow_back</span>Settings
+    </a>
+    <h1 class="type-big text-red settings-heading pb-3 mb-4">Moderators</h1>
+
+    {{ flash_messages() }}
+
+    <section class="mb-5" aria-labelledby="add_moderator">
+      <h2 class="type-h3 mb-2" id="add_moderator">Add a moderator</h2>
+      <p class="type-meta text-dark-gray mb-3">Enter the email of an account that has signed up{{ " and verified its email" if config.get("MAIL_VERIFICATION", true) }}.</p>
+      <form method="post" action="{{ url_for('moderation.post_add_moderator') }}" novalidate>
+        {{ add_form.hidden_tag() }}
+        <label for="moderator_email" class="visually-hidden">Email</label>
+        <input type="email" id="moderator_email" name="email" class="form-control settings-field type-p1 mb-2"
+               maxlength="64" placeholder="someone@gcc.edu" autocomplete="off" required>
+        <button type="submit" class="btn btn-d4m btn-sm">Add Moderator</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="current_moderators">
+      <h2 class="type-h3 mb-3" id="current_moderators">Current moderators</h2>
+
+      <ul class="list-group mb-3">
+        {% for moderator in moderators %}
+          {% set role = role_of(moderator) %}
+          <li class="list-group-item d-flex flex-wrap align-items-center gap-2 py-3">
+            <a class="type-p1 link-body-emphasis text-decoration-none text-break me-auto"
+               href="{{ url_for('core.get_user_profile', username = moderator.username) }}">{{ moderator.username }}</a>
+            {{ role_badge(role) }}
+            {% if role == "owner" %}
+              <span class="type-meta text-dark-gray" title="Owners are set by the server's STARTING_MODERATORS setting">Set by the server</span>
+            {% else %}
+              <form method="post" action="{{ url_for('moderation.post_remove_moderator', username = moderator.username) }}" class="m-0">
+                {{ remove_form.hidden_tag() }}
+                <button type="submit" class="btn btn-edit-cancel btn-sm" aria-label="Remove {{ moderator.username }} as a moderator">Remove</button>
+              </form>
+            {% endif %}
+          </li>
+        {% else %}
+          <li class="list-group-item type-p2 text-dark-gray py-3">No moderators yet.</li>
+        {% endfor %}
+      </ul>
+
+      {% if pending_owners %}
+        <h3 class="type-p1 fw-bold mt-4 mb-2">Owners waiting to join</h3>
+        <p class="type-meta text-dark-gray mb-2">These emails are in STARTING_MODERATORS. They become owners once they sign up{{ " and verify their email" if config.get("MAIL_VERIFICATION", true) }}.</p>
+        <ul class="list-group">
+          {% for email, reason in pending_owners %}
+            <li class="list-group-item d-flex flex-wrap align-items-center gap-2 py-2">
+              <span class="type-p2 text-break me-auto">{{ email }}</span>
+              <span class="type-meta text-dark-gray">{{ reason }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

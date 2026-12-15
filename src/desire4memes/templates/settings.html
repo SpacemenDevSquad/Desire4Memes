@@ -3,6 +3,7 @@
 
 {#
   Account settings: change the email (auth.post_change_email), or open the Change Password page.
+  Server owners also get a link to the Moderators page.
   Variables: user, email_form (ChangeEmailForm, for its CSRF token), verification_on (MAIL_VERIFICATION).
 #}
 {% block title %}Settings | Desire4Memes{% endblock %}
@@ -41,9 +42,18 @@
       </form>
     </section>
 
-    <section aria-labelledby="settings_password">
+    <section {% if is_owner(user) %}class="mb-5"{% endif %} aria-labelledby="settings_password">
       <h2 class="type-h3 mb-3" id="settings_password">Password</h2>
       <a class="btn btn-d4m btn-sm" href="{{ url_for('auth.get_change_password') }}">Change Password</a>
     </section>
+
+    {# Server owners (STARTING_MODERATORS) only #}
+    {% if is_owner(user) %}
+      <section aria-labelledby="settings_moderators">
+        <h2 class="type-h3 mb-2" id="settings_moderators">Moderators</h2>
+        <p class="type-meta text-dark-gray mb-3">You're a server owner, so you can add and remove moderators.</p>
+        <a class="btn btn-d4m btn-sm" href="{{ url_for('moderation.get_moderators') }}">Manage Moderators</a>
+      </section>
+    {% endif %}
   </div>
 {% endblock %}

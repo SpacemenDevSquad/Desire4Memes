@@ -1,0 +1,17 @@
+{#
+  Role badge for owners and moderators (nothing for everyone else).
+  Usage: {% from "partials/badges.html" import role_badge %}
+         {{ role_badge(role_of(some_user)) }}
+  meme_view.ts builds the same badge for comments (roleBadge), keep the two in step.
+#}
+{% macro role_badge(role, extra_classes="") %}
+{% if role == "owner" %}
+  <span class="badge rounded-pill bg-dark-red text-cream d-inline-flex align-items-center gap-1 align-middle {{ extra_classes }}" title="Server owner">
+    <span class="material-symbols-outlined icon-xs" aria-hidden="true">shield_person</span>Owner
+  </span>
+{% elif role == "moderator" %}
+  <span class="badge rounded-pill bg-dark-blue text-cream d-inline-flex align-items-center gap-1 align-middle {{ extra_classes }}" title="Moderator">
+    <span class="material-symbols-outlined icon-xs" aria-hidden="true">shield</span>Moderator
+  </span>
+{% endif %}
+{% endmacro %}

@@ -74,6 +74,10 @@ class ResendVerificationForm(FlaskForm):
     """No fields: only carries the CSRF token for the "Resend email" button."""
     submit = SubmitField("Resend email")
 
+class ConfirmEmailForm(FlaskForm):
+    """No fields: only carries the CSRF token for the "Verify my email" button on the emailed link's page."""
+    submit = SubmitField("Verify my email")
+
 class LoginForm(FlaskForm):
     username = StringField("Email", validators = [DataRequired("Please enter your email.")])
     password = PasswordField("Password", validators = [DataRequired("Please enter your password.")])

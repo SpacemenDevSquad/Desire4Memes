@@ -7,6 +7,8 @@
     user     the signed-in user (also used by the navbar); omit when signed out
     invalid  true when a verification link was forged or has expired
     verified true once a link has been used successfully
+    confirm  true when a valid link was opened: shows the "Verify my email" button
+             (needs confirm_form and token; the account is only verified when it is pressed)
     sent     true right after a new email was sent
     email    address the email went to (defaults to user.username)
     form     optional FlaskForm, for the CSRF token on the resend button
@@ -34,6 +36,13 @@
             {% else %}
               <a class="btn btn-d4m btn-lg w-100 mt-5" href="{{ url_for('auth.get_login_form') }}">Sign In</a>
             {% endif %}
+          {% elif confirm %}
+            <h1 class="type-h1 mb-4">Verify your email</h1>
+            <span class="material-symbols-outlined icon-xl text-red d-block mb-3" aria-hidden="true">mark_email_unread</span>
+            <p class="type-p2 mb-0">
+              Press the button to finish verifying
+              {% if address %}<strong class="text-break">{{ address }}</strong>{% else %}your email address{% endif %}.
+            </p>
           {% elif invalid %}
             <h1 class="type-h1 mb-4">Link expired</h1>
             <p class="type-p2 mb-0">This verification link is invalid or has expired. Links work for 24 hours.</p>
@@ -47,7 +56,13 @@
             </p>
           {% endif %}
 
-          {% if not verified %}
+          {% if confirm %}
+          <div class="mt-4">{{ flash_messages() }}</div>
+          <form method="post" action="{{ url_for('auth.post_verify_email', token = token) }}">
+            {{ confirm_form.hidden_tag() }}
+            <button type="submit" class="btn btn-d4m btn-lg w-100 mt-4">Verify my email</button>
+          </form>
+          {% elif not verified %}
           <div class="mt-4">{{ flash_messages() }}</div>
 
           {% if sent %}

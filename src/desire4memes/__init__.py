@@ -28,7 +28,7 @@ def create_app(config: Any = None):
 
     # Moderators: server owners (STARTING_MODERATORS) whose accounts already qualify are marked
     # moderators; templates get role_of() / is_owner() for badges and the owner-only settings.
-    from desire4memes.moderation import grant_starting_moderators, role_of, is_owner
+    from desire4memes.admin.moderation import grant_starting_moderators, role_of, is_owner
     with app.app_context():
         grant_starting_moderators()
         db.engine.dispose()   # as in InitializeDatabase: no connections carried into forked workers

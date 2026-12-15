@@ -6,7 +6,7 @@ from desire4memes.routes import is_logged_in
 from desire4memes.extensions import db
 from desire4memes.models import Meme, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH, BIO_MAX_LENGTH
 from desire4memes.forms import ChangeEmailForm
-from desire4memes.moderation import role_of
+from desire4memes.admin.moderation import role_of
 from desire4memes.queries import get_user, has_liked_meme, is_following, get_follower_count, SEARCH_MAX_LENGTH
 
 core_bp = Blueprint("core", __name__)

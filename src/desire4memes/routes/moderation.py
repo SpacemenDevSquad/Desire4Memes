@@ -7,7 +7,7 @@ from flask_login import current_user, login_required
 from desire4memes.extensions import db
 from desire4memes.forms import AddModeratorForm, RemoveModeratorForm
 from desire4memes.models import User
-from desire4memes.moderation import is_owner, is_moderator, list_moderators, find_account, starting_moderators
+from desire4memes.admin.moderation import is_owner, is_moderator, list_moderators, find_account, starting_moderators
 
 mod_bp = Blueprint("moderation", __name__)
 

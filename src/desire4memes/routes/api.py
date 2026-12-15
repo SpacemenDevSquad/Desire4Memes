@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from desire4memes.authentication.mailing import verified_required
 from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH, BIO_MAX_LENGTH, as_utc
 from desire4memes.extensions import db
-from desire4memes.imgflip import get_templates, ImgflipError
+from desire4memes.externalServices.imgflip import get_templates, ImgflipError
 from desire4memes.queries import (
     get_recent_memes, get_oldest_memes, get_recent_memes_with_start, get_user, get_user_memes,
     search_memes, SEARCH_MAX_LENGTH,
@@ -17,7 +17,7 @@ from desire4memes.queries import (
     set_follow, is_following, get_follower_count,
 )
 from desire4memes.routes import is_logged_in
-from desire4memes.moderation import Role, role_of, roles_for
+from desire4memes.admin.moderation import Role, role_of, roles_for
 
 api_bp = Blueprint("api", __name__)
 

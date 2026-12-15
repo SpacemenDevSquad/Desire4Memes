@@ -10,7 +10,7 @@ from desire4memes.authentication.mailing import send_verification_email, read_ve
 from desire4memes.extensions import db, hasher
 from desire4memes.models import User
 from desire4memes.queries import get_user, email_taken_by_other, change_user_email
-from desire4memes.moderation import grant_starting_moderator
+from desire4memes.admin.moderation import grant_starting_moderator
 
 auth_bp = Blueprint("auth", __name__)
 

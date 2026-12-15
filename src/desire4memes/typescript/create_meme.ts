@@ -42,11 +42,24 @@ function fitToFrame() {
     const available_width = column.clientWidth - border;
     const scale = available_width / size.width;
 
-    canvas.setDimensions(
-        { width: `${Math.floor(size.width * scale)}px`, height: `${Math.floor(size.height * scale)}px` },
-        { cssOnly: true }
-    );
+    const css_width = Math.floor(size.width * scale);
+    const css_height = Math.floor(size.height * scale);
+    canvas.setDimensions({ width: `${css_width}px`, height: `${css_height}px` }, { cssOnly: true });
     canvas.calcOffset();
+    placeCropGuide(css_width, css_height);
+}
+
+// Profile picture editor: mark the square that is kept. Pictures are cropped to a
+// square from the top (centred across, for wide images); avatars.ts crops the same way.
+function placeCropGuide(css_width: number, css_height: number) {
+    const guide = document.getElementById("crop_guide");
+    if (!(guide instanceof HTMLElement)) return;
+
+    const side = Math.min(css_width, css_height);
+    guide.style.width = `${side}px`;
+    guide.style.height = `${side}px`;
+    guide.style.left = `${Math.floor((css_width - side) / 2)}px`;
+    guide.classList.remove("d-none");
 }
 
 function setLogicalSize(width: number, height: number) {
@@ -311,7 +324,8 @@ async function loadSavedMeme() {
     } catch (error) {
         console.error("Error loading the meme to edit:", error);
         hint?.classList.add("d-none");
-        showError("This meme couldn't be loaded into the editor. Upload an image to start over, or go back.");
+        const what = document.getElementById("save_picture") ? "Your picture" : "This meme";
+        showError(`${what} couldn't be loaded into the editor. Upload an image to start over, or go back.`);
     }
 }
 
@@ -398,10 +412,12 @@ function deleteActiveObjects() {
 // Posting
 // ---------------------------------------------------------------
 
-// Post Meme! and Apply Filters wait for a background image
+// Post Meme! (or Save Picture) and Apply Filters wait for a background image
 function updatePostButton() {
-    const button = document.getElementById("open_post_dialog");
-    if (button instanceof HTMLButtonElement) button.disabled = !hasBackground;
+    for (const id of ["open_post_dialog", "save_picture"]) {
+        const button = document.getElementById(id);
+        if (button instanceof HTMLButtonElement) button.disabled = !hasBackground;
+    }
 
     const filtersButton = document.getElementById("open_filters");
     if (filtersButton instanceof HTMLButtonElement) {
@@ -578,6 +594,66 @@ async function postMeme(event: SubmitEvent) {
 }
 
 // ---------------------------------------------------------------
+// Profile picture (/profile/picture): save the canvas as the user's picture
+// ---------------------------------------------------------------
+
+async function errorMessage(response: Response): Promise<string | null> {
+    const body: unknown = await response.json().catch(() => null);
+    return (body !== null && typeof body === "object" && "error" in body && typeof body.error === "string") ? body.error : null;
+}
+
+function setUpPictureSaving(saveButton: HTMLButtonElement) {
+    const profileURL = saveButton.dataset.profileUrl ?? "/home";
+    const feedback = document.querySelector<HTMLElement>("[data-save-error]");
+
+    const showFailure = (message: string | null) => {
+        if (feedback) {
+            feedback.textContent = message ?? "Something went wrong saving your picture. Try again.";
+            feedback.classList.remove("d-none");
+        }
+    };
+
+    saveButton.addEventListener("click", async () => {
+        saveButton.disabled = true;
+        feedback?.classList.add("d-none");
+        canvas.discardActiveObject();
+
+        // Same shape as a meme: the Fabric object plus the canvas size
+        const fabric_json = { ...canvas.toJSON(), width: size.width, height: size.height };
+        try {
+            const response = await fetch("/api/user/avatar", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ fabric: fabric_json })
+            });
+            if (response.ok) { window.location.href = profileURL; return; }
+            showFailure(await errorMessage(response));
+        } catch (error) {
+            console.error("Error saving profile picture:", error);
+            showFailure(null);
+        }
+        saveButton.disabled = false;
+    });
+
+    const removeButton = document.getElementById("remove_picture");
+    if (removeButton instanceof HTMLButtonElement) {
+        removeButton.addEventListener("click", async () => {
+            if (!window.confirm("Remove your profile picture? Your initial will show instead.")) return;
+            removeButton.disabled = true;
+            try {
+                const response = await fetch("/api/user/avatar", { method: "DELETE" });
+                if (response.ok) { window.location.href = profileURL; return; }
+                showFailure(await errorMessage(response));
+            } catch (error) {
+                console.error("Error removing profile picture:", error);
+                showFailure(null);
+            }
+            removeButton.disabled = false;
+        });
+    }
+}
+
+// ---------------------------------------------------------------
 // Setup
 // ---------------------------------------------------------------
 
@@ -647,10 +723,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // Apply Filters
     setUpFilterDialog();
 
-    // Post dialog
+    // Post dialog (memes), or Save Picture (profile picture editor)
     const post_form = document.getElementById("post_form");
-    if (!(post_form instanceof HTMLFormElement)) { console.error("Error: Cannot find post form"); return; }
-    post_form.addEventListener("submit", postMeme);
+    const save_picture = document.getElementById("save_picture");
+    if (post_form instanceof HTMLFormElement) post_form.addEventListener("submit", postMeme);
+    else if (save_picture instanceof HTMLButtonElement) setUpPictureSaving(save_picture);
+    else console.error("Error: Cannot find post form");
 
     // Keep the canvas fitted to its column
     const column = document.getElementById("canvas_column");

@@ -1,23 +1,15 @@
 {% extends "base.html" %}
 
 {#
-  The meme editor, for /create and /edit/<id>.
+  The meme editor, for /create, /edit/<id> and /profile/picture.
   Editing: edit_meme (the Meme) and edit_meme_json ({ id, fabric }) are set; the saved meme is
   loaded onto the canvas and the dialog starts with its title and description.
+  picture_mode: making the user's profile picture. No title / description dialog: Save Picture
+  stores the canvas straight away. #crop_guide marks the square (from the top) that is shown;
+  edit_meme_json ({ fabric }) is their current picture, if they have one.
 #}
-{% block title %}{{ "Edit Meme" if edit_meme else "Create a Meme" }} | Desire4Memes{% endblock %}
+{% block title %}{{ "Edit Profile Picture" if picture_mode else ("Edit Meme" if edit_meme else "Create a Meme") }} | Desire4Memes{% endblock %}
 
-{% block head %}
-  {# Import map tells the browser where to find bare module specifiers #}
-  <script type="importmap">
-    {
-      "imports": {
-        "zod": "https://cdn.jsdelivr.net/npm/zod@4.6.7/+esm",
-        "fabric": "https://cdn.jsdelivr.net/npm/fabric@7.4.0/dist/index.min.mjs"
-      }
-    }
-  </script>
-{% endblock %}
 
 {% block main_class %}container-xl px-4 py-4{% endblock %}
 {# No footer: the design ends these pages with the feed / editor #}
@@ -32,18 +24,27 @@
 
     {# Canvas #}
     <div id="canvas_column" class="col-lg-8">
-      <div class="meme-frame d-inline-block position-relative">
+      <div class="meme-frame d-inline-block position-relative {{ 'overflow-hidden' if picture_mode }}">
         <canvas id="meme"></canvas>
+        {% if picture_mode %}
+          {# The square that becomes the picture; create_meme.ts sizes it and dims everything outside it #}
+          <div id="crop_guide" class="crop-guide position-absolute top-0 pe-none d-none" aria-hidden="true"></div>
+        {% endif %}
         <div id="canvas_hint" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-dark-gray pe-none">
-          {% if edit_meme %}
+          {% if edit_meme_json %}
             <div class="spinner-border text-red mb-2" aria-hidden="true"></div>
-            <span>Loading your meme…</span>
+            <span>{{ "Loading your picture…" if picture_mode else "Loading your meme…" }}</span>
           {% else %}
             <span class="material-symbols-outlined icon-xl mb-2">add_photo_alternate</span>
             <span>Upload an image to get started</span>
           {% endif %}
         </div>
       </div>
+      {% if picture_mode %}
+        <p class="type-meta text-dark-gray mt-2 mb-0">
+          Your profile picture is the square at the top. Anything outside it (the darker part) is cut off.
+        </p>
+      {% endif %}
     </div>
 
     {# Tools #}
@@ -107,6 +108,18 @@
       </div>
 
       {# Phones: full-width button under the tools. From md up: right-aligned. #}
+      {% if picture_mode %}
+        <div class="mt-auto d-flex flex-column align-items-stretch align-items-md-end gap-2">
+          <button type="button" id="save_picture" class="btn btn-d4m btn-post d-inline-flex align-items-center justify-content-center gap-2"
+                  data-profile-url="{{ url_for('core.get_user_profile', username = user.username) }}" disabled>
+            <span class="material-symbols-outlined">save</span>Save Picture
+          </button>
+          {% if user.avatar %}
+            <button type="button" id="remove_picture" class="btn btn-link link-danger p-0 small">Remove my picture</button>
+          {% endif %}
+          <p class="text-red small mb-0 d-none" data-save-error>Something went wrong saving your picture. Try again.</p>
+        </div>
+      {% else %}
       <div class="mt-auto d-flex justify-content-md-end">
         <button type="button" id="open_post_dialog" class="btn btn-d4m btn-post d-inline-flex align-items-center justify-content-center gap-2 flex-grow-1 flex-md-grow-0"
                 data-bs-toggle="modal" data-bs-target="#post_dialog" disabled>
@@ -117,6 +130,7 @@
           {% endif %}
         </button>
       </div>
+      {% endif %}
     </div>
   </div>
 
@@ -173,7 +187,8 @@
     </div>
   </div>
 
-  {# Post dialog: title + caption #}
+  {# Post dialog: title + caption (not for profile pictures) #}
+  {% if not picture_mode %}
   <div class="modal fade" id="post_dialog" tabindex="-1" aria-labelledby="post_dialog_title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <form id="post_form" class="modal-content modal-d4m" novalidate {% if edit_meme %}data-meme-id="{{ edit_meme.id }}"{% endif %}>
@@ -212,9 +227,10 @@
       </form>
     </div>
   </div>
+  {% endif %}
 
-  {% if edit_meme %}
-    {# The saved meme, for create_meme.ts to load onto the canvas #}
+  {% if edit_meme_json %}
+    {# The saved meme (or profile picture), for create_meme.ts to load onto the canvas #}
     <script type="application/json" id="edit_meme_data">{{ edit_meme_json | tojson }}</script>
   {% endif %}
   <script type="module" src="{{ url_for('static', filename='js/create_meme.js') }}"></script>

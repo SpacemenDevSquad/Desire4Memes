@@ -175,6 +175,39 @@ export async function renderMemeImage(meme: Meme): Promise<string | null> {
     }
 }
 
+// A profile picture (a Fabric canvas, like a meme) as a square PNG data URL,
+// side x side px: the largest square from the top of the canvas, centred
+// across when the canvas is wider than tall. The bottom is cut off.
+export async function renderAvatarImage(fabric: Meme["fabric"], side: number = 512): Promise<string | null> {
+    const json = toFabricObject(fabric);
+    if (json === null) return null;
+
+    await memeFontReady();
+    const canvas = new StaticCanvas(document.createElement("canvas"), { renderOnAddRemove: false });
+
+    try {
+        await canvas.loadFromJSON(json);
+        const { width, height } = memeSize(json, canvas);
+        canvas.setDimensions({ width, height });
+        canvas.renderAll();
+
+        const crop = Math.min(width, height);
+        return canvas.toDataURL({
+            format: "png",
+            left: (width - crop) / 2,
+            top: 0,
+            width: crop,
+            height: crop,
+            multiplier: side / crop
+        });
+    } catch (error) {
+        console.error("Error rendering profile picture:", error);
+        return null;
+    } finally {
+        canvas.dispose();
+    }
+}
+
 // ---------------------------------------------------------------
 // Meme card
 // ---------------------------------------------------------------
@@ -198,10 +231,11 @@ export function displayName(user_id: string): string {
     return user_id.split("@")[0];
 }
 
-// Placeholder avatar (no profile pictures yet): the user's first letter.
+// Avatar: the user's first letter, replaced by their profile picture (avatars.ts) if they have one.
 export function placeholderAvatar(user_id: string, sizeClass: string = "avatar-sm"): HTMLDivElement {
     const avatar = el("div", ["avatar", sizeClass, "bg-gray", "text-ink", "d-flex", "align-items-center", "justify-content-center", "fw-bold", "small"], displayName(user_id).charAt(0).toUpperCase());
     avatar.setAttribute("aria-hidden", "true");
+    avatar.dataset.avatarUser = user_id;   // avatars.ts swaps in their profile picture
     return avatar;
 }
 

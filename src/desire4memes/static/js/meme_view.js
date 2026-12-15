@@ -144,7 +144,9 @@ function createCommentCard(comment, loginURL, currentUser) {
     const fragment = template.content.cloneNode(true);
     const card = fragment.firstElementChild;
     const name = displayName(comment.user_id);
-    card.querySelector("[data-comment-avatar]").textContent = name.charAt(0).toUpperCase();
+    const avatar = card.querySelector("[data-comment-avatar]");
+    avatar.textContent = name.charAt(0).toUpperCase();
+    avatar.dataset.avatarUser = comment.user_id;
     const author = card.querySelector("[data-comment-author]");
     author.textContent = name;
     author.href = `/user/${encodeURIComponent(comment.user_id)}`;

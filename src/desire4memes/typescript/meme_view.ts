@@ -160,7 +160,9 @@ function createCommentCard(comment: Comment, loginURL: string | undefined, curre
     const card = fragment.firstElementChild as HTMLElement;
     const name = displayName(comment.user_id);
 
-    card.querySelector("[data-comment-avatar]")!.textContent = name.charAt(0).toUpperCase();
+    const avatar = card.querySelector<HTMLElement>("[data-comment-avatar]")!;
+    avatar.textContent = name.charAt(0).toUpperCase();
+    avatar.dataset.avatarUser = comment.user_id;   // avatars.ts swaps in their profile picture
 
     const author = card.querySelector<HTMLAnchorElement>("[data-comment-author]")!;
     author.textContent = name;

@@ -6,7 +6,7 @@ from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 
 from desire4memes.authentication.mailing import verified_required
-from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH, as_utc
+from desire4memes.models import Meme, Comment, meme_schema, COMMENT_MAX_LENGTH, MEME_TITLE_MAX_LENGTH, MEME_CAPTION_MAX_LENGTH, BIO_MAX_LENGTH, as_utc
 from desire4memes.extensions import db
 from desire4memes.imgflip import get_templates, ImgflipError
 from desire4memes.queries import (
@@ -255,6 +255,69 @@ def api_edit_comment(comment_id: int):
     db.session.commit()
     liked: bool = comment.id in liked_comment_ids([comment.id], current_user.username)
     return jsonify(comment_to_json(comment, liked))
+
+
+# ---------------------------------------------------------------
+# Profile: bio and profile picture
+# ---------------------------------------------------------------
+
+@api_bp.patch("/api/user/bio")
+@login_required
+@verified_required
+def api_edit_bio():
+    """The signed-in user's bio. Empty text clears it."""
+    data = json_body()
+    if data is None:
+        return jsonify({ "error": "Expected a JSON body." }), 415
+
+    bio = data.get("bio", "")
+    if not isinstance(bio, str):
+        return jsonify({ "error": "The bio must be text." }), 422
+    bio = bio.strip()
+    if len(bio) > BIO_MAX_LENGTH:
+        return jsonify({ "error": f"Bio must be at most {BIO_MAX_LENGTH} characters." }), 422
+
+    current_user.bio = bio or None
+    db.session.commit()
+    return jsonify({ "bio": current_user.bio })
+
+@api_bp.get("/api/user/<username>/avatar")
+def api_get_avatar(username: str):
+    """
+    A user's profile picture as a Fabric.js canvas ({ "fabric": null } when they have none).
+    avatars.ts draws it, cropped to a square from the top. An ETag lets browsers revalidate
+    instead of downloading the canvas again on every page.
+    """
+    user = get_user(username)
+    if user is None:
+        return jsonify({ "error": "User not found." }), 404
+
+    response = jsonify({ "fabric": user.avatar })
+    response.headers["Cache-Control"] = "no-cache"
+    response.add_etag()
+    return response.make_conditional(request)
+
+@api_bp.route("/api/user/avatar", methods = ["PUT", "DELETE"])
+@login_required
+@verified_required
+def api_set_avatar():
+    """PUT { "fabric": {...} } saves the signed-in user's profile picture; DELETE removes it."""
+    if request.method == "DELETE":
+        current_user.avatar = None
+        db.session.commit()
+        return jsonify({ "fabric": None })
+
+    data = json_body()
+    if data is None:
+        return jsonify({ "error": "Expected a JSON body." }), 415
+
+    fabric = data.get("fabric")
+    if not isinstance(fabric, dict):
+        return jsonify({ "error": "The profile picture is invalid." }), 422
+
+    current_user.avatar = fabric
+    db.session.commit()
+    return jsonify({ "ok": True })
 
 
 # ---------------------------------------------------------------
